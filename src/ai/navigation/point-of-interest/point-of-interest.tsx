@@ -1,6 +1,6 @@
 import { useEffect, type PropsWithChildren } from 'react'
 
-import { useNavMesh } from '../navmesh.context'
+import { useNavigation } from '../navigation.context'
 import type { PointOfInterest } from './point-of-interest.model'
 
 export function PointOfInterest<Group extends string = string>({
@@ -11,11 +11,13 @@ export function PointOfInterest<Group extends string = string>({
 	radius,
 	children,
 }: PropsWithChildren<PointOfInterest<Group>>) {
-	const { addPointOfInterest } = useNavMesh()
-	useEffect(
-		() => addPointOfInterest({ id, name, group, position, radius }),
-		[id, name, group, position, radius, addPointOfInterest],
-	)
+	const { addPointOfInterest, removePointOfInterest } = useNavigation()
+
+	useEffect(() => {
+		const pointOfInterest = { id, name, group, position, radius }
+		addPointOfInterest(pointOfInterest)
+		return () => removePointOfInterest(pointOfInterest)
+	}, [id, name, group, position, radius, addPointOfInterest, removePointOfInterest])
 
 	return <group position={position}>{children}</group>
 }

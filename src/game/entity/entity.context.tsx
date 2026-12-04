@@ -3,11 +3,13 @@ import { createContext, useContext, type PropsWithChildren } from 'react'
 import type { Object3D } from 'three'
 
 import type { Animations } from '../../animation'
-import { Entity } from './entity.model'
+import type { EntityControls } from './controls/entity-controls.model'
+import type { Entity } from './entity.model'
 
 interface EntityContextType {
 	id: string
 	entity: Entity
+	controls: EntityControls
 	setRuntime: ({
 		object3D,
 		rigidBody,
@@ -22,13 +24,15 @@ interface EntityContextType {
 const EntityContext = createContext<EntityContextType | null>(null)
 
 export function EntityProvider({
-	id,
 	entity,
+	controls,
 	setRuntime,
 	children,
-}: PropsWithChildren<EntityContextType>) {
+}: PropsWithChildren<Omit<EntityContextType, 'id'>>) {
 	return (
-		<EntityContext.Provider value={{ id, entity, setRuntime }}>{children}</EntityContext.Provider>
+		<EntityContext.Provider value={{ id: entity.id, entity, controls, setRuntime }}>
+			{children}
+		</EntityContext.Provider>
 	)
 }
 

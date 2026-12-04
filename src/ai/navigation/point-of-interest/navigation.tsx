@@ -1,27 +1,26 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Vector3 as YukaVector3 } from 'yuka'
 
 import { useEntity } from '../../../game'
-import { useOnHasReached } from '../movement'
+import { useNavigation } from '../navigation.context'
 import { useNavMesh } from '../navmesh.context'
 
 export function PointOfInterestNavigation({
 	group,
 	pointOfInterest,
+	speed = 2,
 }: {
 	group: string
 	pointOfInterest: string
+	speed?: number
 }) {
-	const { entity } = useEntity()
-	const waypointIndex = useRef(1)
-	const { navMesh, pointsOfInterest } = useNavMesh()
-
-	const key = `${group}:${pointOfInterest}`
-	const pointOfInterestKey = useRef(key)
+	const { entity, controls } = useEntity()
+	const { navMesh } = useNavMesh()
+	const { zones } = useNavigation()
 
 	const targetPointOfInterest = useMemo(
-		() => pointsOfInterest[group]?.[pointOfInterest],
-		[pointsOfInterest, group, pointOfInterest],
+		() => zones.get(group)?.get(pointOfInterest),
+		[zones, group, pointOfInterest],
 	)
 
 	const path = useMemo(() => {
@@ -33,25 +32,8 @@ export function PointOfInterestNavigation({
 	}, [entity.position, navMesh, targetPointOfInterest])
 
 	useEffect(() => {
-		if (key !== pointOfInterestKey.current) {
-			pointOfInterestKey.current = key
-			waypointIndex.current = 1
-		}
-	}, [key])
-
-	useEffect(() => {
-		if (!path || !path[0]) return
-		entity.controls.target.set(path[0].x, path[0].y, path[0].z)
-	}, [path, entity.controls])
-
-	useOnHasReached(() => {
-		const waypoint = path?.[waypointIndex.current]
-		if (!path || !waypoint) return null
-		if (waypointIndex.current < path.length) {
-			entity.controls.target.copy(waypoint)
-			waypointIndex.current += 1
-		} else entity.controls.setIsMoving(false)
-	})
+		if (path) controls.follow(path, speed)
+	}, [path, speed, controls])
 
 	return <></>
 }

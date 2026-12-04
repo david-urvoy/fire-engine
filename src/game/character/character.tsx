@@ -2,7 +2,6 @@ import { Shadow } from '@react-three/drei'
 import { CapsuleCollider } from '@react-three/rapier'
 
 import { Visual } from '../../3d/visual/visual'
-import { MoveToTarget } from '../../ai/navigation/movement'
 import { eventBus } from '../../lib'
 import { Gravity, KinematicMotor } from '../../physics'
 import { Entity, type EntityProps } from '../entity/entity'
@@ -38,7 +37,6 @@ export function Character({
 					</Visual>
 				</KinematicMotor>
 				<Gravity />
-				<MoveToTarget speed={2} />
 			</CharacterProvider>
 		</Entity>
 	)

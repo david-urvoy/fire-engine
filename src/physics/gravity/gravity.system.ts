@@ -1,5 +1,5 @@
-import { GRAVITY_CONST, MAX_FALLING_SPEED } from '../../game'
 import type { Entity } from '../../game/entity/entity.model'
+import { GRAVITY_CONST, MAX_FALLING_SPEED } from '../../game/game.constants'
 
 export class GravitySystem {
 	private entities = new Set<Entity>()

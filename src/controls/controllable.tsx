@@ -28,14 +28,17 @@ function useCharacterMove() {
 		if (!player || (uiMode !== 'gameplay' && uiMode !== 'playerMenu')) return
 
 		movement.current.set(direction.x, 0, direction.y)
-		player.controls.isMoving = movement.current.length() > 0
+		player.setIsMoving(movement.current.length() > 0)
 	}, [direction.x, direction.y, uiMode, getPlayer])
 
 	useFrame(() => {
 		const player = getPlayer()
 		if (!player) return
 
-		const target = movement.current.clone().applyQuaternion(player.rotation).multiplyScalar(8)
+		const target = movement.current
+			.clone()
+			.applyQuaternion(player.entity.rotation)
+			.multiplyScalar(8)
 		player.moveBy(target, speed)
 	})
 }

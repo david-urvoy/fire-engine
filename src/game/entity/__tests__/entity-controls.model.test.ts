@@ -1,0 +1,177 @@
+import { Vector3 } from 'three'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { EntityControls } from '../controls/entity-controls.model'
+import { Entity } from '../entity.model'
+
+const DELTA = 1 / 60
+
+function createEntity(initialPosition?: [number, number, number]) {
+	return new Entity({
+		id: 'test-entity',
+		name: 'Test Entity',
+		initialPosition,
+		runtime: { rigidBody: null, object3D: null, animations: null },
+	})
+}
+
+describe('Entity', () => {
+	it('should not carry any gameplay intention', () => {
+		const entity = createEntity()
+
+		expect(entity).not.toHaveProperty('controls')
+		expect(entity).not.toHaveProperty('navigation')
+	})
+
+	it('should store then clear a pending teleport', () => {
+		const entity = createEntity()
+		const target = new Vector3(1, 2, 3)
+
+		entity.teleportTo(target)
+		expect(entity.pendingTeleport).toEqual(target)
+		expect(entity.pendingTeleport).not.toBe(target)
+
+		entity.teleportTo(undefined)
+		expect(entity.pendingTeleport).toBeUndefined()
+	})
+
+	it('should compute range from its position', () => {
+		const entity = createEntity([0, 0, 0])
+
+		expect(entity.isInRange(new Vector3(1, 0, 0))).toBe(true)
+		expect(entity.isInRange(new Vector3(5, 0, 0))).toBe(false)
+	})
+})
+
+describe('EntityControls', () => {
+	let entity: Entity
+	let controls: EntityControls
+
+	beforeEach(() => {
+		entity = createEntity()
+		controls = new EntityControls(entity)
+	})
+
+	it('should wrap its entity', () => {
+		expect(controls.entity).toBe(entity)
+		expect(controls.id).toBe(entity.id)
+	})
+
+	describe('moveTo', () => {
+		it('should set target position and speed', () => {
+			const target = new Vector3(10, 0, 0)
+
+			controls.moveTo(target, 0.5)
+
+			expect(controls.target).toEqual(target)
+			expect(controls.speed).toBe(0.5)
+		})
+
+		it('should set isMoving to true', () => {
+			controls.moveTo(new Vector3(10, 0, 10), 0.5)
+
+			expect(controls.isMoving).toBe(true)
+		})
+
+		it('should handle negative target coordinates', () => {
+			const target = new Vector3(-10, 0, -10)
+
+			controls.moveTo(target, 0.8)
+
+			expect(controls.target).toEqual(target)
+			expect(controls.speed).toBe(0.8)
+			expect(controls.isMoving).toBe(true)
+		})
+	})
+
+	describe('moveBy', () => {
+		it('should move entity by delta relative to current position', () => {
+			const delta = new Vector3(5, 0, 5)
+
+			controls.moveBy(delta, 1)
+
+			expect(controls.target.x).toBe(delta.x)
+			expect(controls.target.y).toBe(delta.y)
+			expect(controls.target.z).toBe(delta.z)
+			expect(controls.speed).toBe(1)
+		})
+
+		it('should be chainable', () => {
+			expect(controls.moveBy(new Vector3(1, 0, 1))).toBe(controls)
+		})
+	})
+
+	describe('step', () => {
+		it('should stop horizontal velocity when not moving', () => {
+			entity.velocity.set(1, 2, 3)
+
+			expect(controls.step(DELTA)).toBe(false)
+			expect(entity.velocity.x).toBe(0)
+			expect(entity.velocity.y).toBe(2)
+			expect(entity.velocity.z).toBe(0)
+		})
+
+		it('should steer velocity toward the target', () => {
+			controls.moveTo(new Vector3(10, 0, 0), 1)
+
+			expect(controls.step(DELTA)).toBe(true)
+			expect(entity.velocity.x).toBeGreaterThan(0)
+			expect(entity.velocity.y).toBe(0)
+			expect(entity.velocity.z).toBe(0)
+			expect(controls.hasReached).toBe(false)
+		})
+
+		it('should flag the target as reached without steering', () => {
+			controls.moveTo(new Vector3(0.01, 0, 0), 1)
+
+			expect(controls.step(DELTA)).toBe(true)
+			expect(controls.hasReached).toBe(true)
+			expect(entity.getSpeed()).toBe(0)
+		})
+	})
+
+	describe('follow', () => {
+		const path = [new Vector3(0, 0, 0), new Vector3(5, 0, 0), new Vector3(5, 0, 5)]
+
+		it('should target the first waypoint and start moving', () => {
+			controls.follow(path, 2)
+
+			expect(controls.target).toEqual(path[0])
+			expect(controls.speed).toBe(2)
+			expect(controls.isMoving).toBe(true)
+		})
+
+		it('should ignore an empty path', () => {
+			controls.moveTo(new Vector3(1, 0, 1), 1).setIsMoving(false)
+			controls.follow([], 2)
+
+			expect(controls.target).toEqual(new Vector3(1, 0, 1))
+			expect(controls.speed).toBe(1)
+			expect(controls.isMoving).toBe(false)
+		})
+
+		it('should advance to the next waypoint once reached', () => {
+			controls.follow(path, 1)
+
+			controls.step(DELTA)
+			expect(controls.target).toEqual(path[1])
+
+			entity.position.copy(path[1]!)
+			controls.step(DELTA)
+			expect(controls.target).toEqual(path[2])
+		})
+
+		it('should stay on the last waypoint', () => {
+			controls.follow(path, 1)
+			for (const waypoint of path) {
+				entity.position.copy(waypoint)
+				controls.step(DELTA)
+			}
+
+			controls.step(DELTA)
+
+			expect(controls.target).toEqual(path[2])
+			expect(controls.hasReached).toBe(true)
+		})
+	})
+})

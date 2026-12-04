@@ -21,13 +21,13 @@ export function Visual({
 	useEffect(() => {
 		const object3D = entity.runtime.object3D
 		object3D?.traverse((child) => {
-			child.userData.entityId = entity.id
+			child.userData.entityId = id
 		})
 
 		return () => {
 			entity.runtime.object3D = undefined
 		}
-	}, [entity])
+	}, [id, entity])
 
 	return (
 		<group

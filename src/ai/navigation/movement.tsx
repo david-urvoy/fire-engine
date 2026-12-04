@@ -2,33 +2,31 @@ import { useEntity } from '@david-urvoy/fire-engine'
 import { useCallback, useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { eventBus } from '../../lib'
-
 export function MoveToTarget({ speed }: { speed?: number }) {
-	const { entity } = useEntity()
-	const { target } = useSnapshot(entity.controls)
+	const { controls } = useEntity()
+	const { target } = useSnapshot(controls)
 
 	useEffect(() => {
 		if (!target || !speed) return
-		entity.moveTo(target, speed)
-	}, [entity, target, speed])
+		controls.moveTo(target, speed)
+	}, [controls, target, speed])
 
 	return null
 }
 
 export function useOnHasReached(onReach?: () => void) {
-	const { entity } = useEntity()
+	const { id, controls } = useEntity()
+	const { hasReached } = useSnapshot(controls)
 
 	const callback = useCallback(
-		({ id }: { id: string }) => {
-			if (id !== entity.id) return
+		({ id: entityId }: { id: string }) => {
+			if (id !== entityId) return
 			onReach?.()
 		},
-		[onReach, entity.id],
+		[onReach, id],
 	)
 
 	useEffect(() => {
-		eventBus.on('hasReached', callback)
-		return () => eventBus.off('hasReached', callback)
-	}, [entity.id, callback])
+		if (hasReached) callback({ id })
+	}, [hasReached, id, callback])
 }

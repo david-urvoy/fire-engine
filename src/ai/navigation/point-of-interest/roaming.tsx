@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { MathUtils } from 'yuka'
 
+import { useEntity } from '../../../game'
+import { useNavigation } from '../navigation.context'
 import { PointOfInterestNavigation } from './navigation'
 
 export function PointOfInterestRoam({
@@ -10,26 +11,23 @@ export function PointOfInterestRoam({
 	group: string
 	interval?: number
 }) {
-	const [shouldRoam, setShouldRoam] = useState(false)
-	const [nextPointOfInterest, setNextPointOfInterest] = useState('bar')
+	const { id } = useEntity()
+	const { nextPointOfInterest, leavePointOfInterest } = useNavigation()
+	const [pointOfInterest, setPointOfInterest] = useState<string>()
 
 	useEffect(() => {
 		const intervalId = setInterval(() => {
-			setNextPointOfInterest((prev) => {
-				const options = ['bar', 'counter', 'sink', 'table', 'fridge'].filter(
-					(option) => option !== prev,
-				)
-				const next = options[MathUtils.randInt(0, options.length - 1)]
-				if (!next) return prev
-				return next
-			})
-			setShouldRoam(true)
+			const next = nextPointOfInterest(id, group)
+			if (next) setPointOfInterest(next.id)
 		}, interval)
 
-		return () => clearInterval(intervalId)
-	}, [interval])
+		return () => {
+			clearInterval(intervalId)
+			leavePointOfInterest(id)
+		}
+	}, [id, group, interval, nextPointOfInterest, leavePointOfInterest])
 
-	return shouldRoam ? (
-		<PointOfInterestNavigation group={group} pointOfInterest={nextPointOfInterest} />
+	return pointOfInterest ? (
+		<PointOfInterestNavigation group={group} pointOfInterest={pointOfInterest} />
 	) : null
 }

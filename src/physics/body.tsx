@@ -9,14 +9,14 @@ export type PhysicBodyProps = RigidBodyProps & {
 }
 
 export function PhysicBody({ move, position, ...props }: PhysicBodyProps) {
-	const { entity, setRuntime } = useEntity()
+	const { id, entity, setRuntime } = useEntity()
 	const { physic } = useGameLoopSystem()
 
 	useEffect(() => {
 		physic.register({ entity, move })
 
-		return () => physic.unregister(entity.id)
-	}, [physic, entity, move])
+		return () => physic.unregister(id)
+	}, [physic, id, entity, move])
 
 	return (
 		<RigidBody

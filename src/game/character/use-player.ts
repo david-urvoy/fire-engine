@@ -2,7 +2,7 @@ import { useGame } from '../game.context'
 import { game } from '../game.store'
 
 export function usePlayer() {
-	const { entityManager } = useGame()
+	const { controlsManager } = useGame()
 
-	return () => entityManager.get(game.controlledCharacter)
+	return () => controlsManager.get(game.controlledCharacter)
 }

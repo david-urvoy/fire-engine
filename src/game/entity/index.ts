@@ -1,3 +1,4 @@
+export * from './controls'
 export * from './entity'
 export * from './entity.context'
 export * from './entity.manager'

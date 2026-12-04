@@ -1,9 +1,10 @@
 import { type Dexie } from 'dexie'
-import { createContext, Suspense, useContext, type PropsWithChildren } from 'react'
+import { createContext, Suspense, useContext, useState, type PropsWithChildren } from 'react'
 import { EntityManager as YukaEntityManager } from 'yuka'
 
-import { NavMeshProvider } from '../ai'
+import { NavigationProvider, NavMeshProvider } from '../ai'
 import { DialogueProvider } from './conversation/dialogue/dialogue.context'
+import { EntityControlsManager } from './entity/controls/entity-controls.manager'
 import { EntityManager } from './entity/entity.manager'
 import { QuestsProvider } from './quest'
 
@@ -13,24 +14,32 @@ export interface GameProviderProps {
 
 interface GameContextValue extends GameProviderProps {
 	entityManager: EntityManager
+	controlsManager: EntityControlsManager
 	yukaEntityManager: YukaEntityManager
 }
 
 const GameContext = createContext<GameContextValue | null>(null)
 
 export function GameProvider({ database, children }: PropsWithChildren<GameProviderProps>) {
+	const [entityManager] = useState(() => new EntityManager())
+	const [controlsManager] = useState(() => new EntityControlsManager())
+	const [yukaEntityManager] = useState(() => new YukaEntityManager())
+
 	return (
 		<Suspense fallback="Loading...">
 			<GameContext.Provider
 				value={{
-					entityManager: new EntityManager(),
-					yukaEntityManager: new YukaEntityManager(),
+					entityManager,
+					controlsManager,
+					yukaEntityManager,
 					database,
 				}}
 			>
 				<QuestsProvider>
 					<NavMeshProvider>
-						<DialogueProvider>{children}</DialogueProvider>
+						<NavigationProvider>
+							<DialogueProvider>{children}</DialogueProvider>
+						</NavigationProvider>
 					</NavMeshProvider>
 				</QuestsProvider>
 			</GameContext.Provider>
