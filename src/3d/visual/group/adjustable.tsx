@@ -4,8 +4,10 @@ import { type PropsWithChildren } from 'react'
 import { Color, PointLightHelper } from 'three'
 import { useSnapshot } from 'valtio'
 
-import { PointLight, useLight, useSceneLayout, type PointLightProps } from '../..'
 import { game } from '../../../game'
+import { PointLight, type PointLightProps } from '../../environment/light/point-light'
+import { useLight } from '../../environment/light/use-light'
+import { useSceneLayout } from './use-scene-layout'
 
 type AdjustableProps = {
 	name?: string

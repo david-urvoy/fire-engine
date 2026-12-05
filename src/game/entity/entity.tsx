@@ -2,9 +2,11 @@ import type { RigidBody } from '@dimforge/rapier3d-compat'
 import { useEffect, useMemo, useState, type PropsWithChildren } from 'react'
 import type { Object3D } from 'three'
 
-import { EntityProvider, useGame, type Animations } from '../..'
+import type { Animations } from '../../animation/character-animation'
+import { useGame } from '../game.context'
 import { useGameLoopSystem } from '../system/game-loop.context'
 import { EntityControls } from './controls/entity-controls.model'
+import { EntityProvider } from './entity.context'
 import { Entity as EntityModel } from './entity.model'
 
 export type EntityProps = PropsWithChildren<{

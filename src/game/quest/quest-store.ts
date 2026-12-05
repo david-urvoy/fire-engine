@@ -1,7 +1,7 @@
-import { useGame } from '@david-urvoy/fire-engine'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback } from 'react'
 
+import { useGame } from '../game.context'
 import type { Quest, QuestStatus } from './quest.types'
 
 export interface QuestRecord {

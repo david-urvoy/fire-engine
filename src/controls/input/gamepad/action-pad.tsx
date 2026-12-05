@@ -1,4 +1,4 @@
-import { game } from '../../..'
+import { game } from '../../../game/game.store'
 
 export function ActionPad() {
 	return (

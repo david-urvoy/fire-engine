@@ -1,10 +1,13 @@
-import { DialogueBox, game, PauseMenu, Reticle } from '@david-urvoy/fire-engine'
 import clsx from 'clsx'
 import { type PropsWithChildren } from 'react'
 import { useSnapshot } from 'valtio'
 
+import { game } from '../game/game.store'
+import { DialogueBox } from './dialogue/dialogue-box'
 import { CameraTypeIcon } from './hud/camera-type-icon'
+import { Reticle } from './hud/reticle'
 import { InfoPanel } from './info-panel/info-panel'
+import { PauseMenu } from './pause-menu/pause-menu'
 
 export function Interface({ children }: PropsWithChildren) {
 	const {

@@ -1,6 +1,7 @@
-import { useEntity } from '@david-urvoy/fire-engine'
 import { useCallback, useEffect } from 'react'
 import { useSnapshot } from 'valtio'
+
+import { useEntity } from '../../game/entity/entity.context'
 
 export function MoveToTarget({ speed }: { speed?: number }) {
 	const { controls } = useEntity()
