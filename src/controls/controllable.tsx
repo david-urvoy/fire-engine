@@ -25,9 +25,11 @@ function useCharacterMove() {
 
 	useEffect(() => {
 		const player = getPlayer()
-		if (!player || (uiMode !== 'gameplay' && uiMode !== 'playerMenu')) return
+		if (!player) return
 
-		movement.current.set(direction.x, 0, direction.y)
+		const canMove = uiMode === 'gameplay' || uiMode === 'playerMenu'
+		if (canMove) movement.current.set(direction.x, 0, direction.y)
+		else movement.current.set(0, 0, 0)
 		player.setIsMoving(movement.current.length() > 0)
 	}, [direction.x, direction.y, uiMode, getPlayer])
 
