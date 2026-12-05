@@ -14,7 +14,7 @@ import { useKeyboardMovement } from './input/keyboard/keyboard.store'
 function usePlayerDirection(): [Vector2, number] {
 	const { isMobile } = useSnapshot(game.responsive)
 	const keyboardDirection = useKeyboardMovement()
-	return isMobile ? [gamepad.direction, 1] : keyboardDirection
+	return isMobile ? [gamepad.direction, 0.57] : keyboardDirection
 }
 
 function useCharacterMove() {

@@ -121,6 +121,41 @@ describe('EntityControls', () => {
 			expect(controls.hasReached).toBe(false)
 		})
 
+		it('should keep vertical velocity while steering', () => {
+			entity.velocity.y = -3
+			controls.moveTo(new Vector3(10, 0, 0), 1)
+
+			controls.step(DELTA)
+
+			expect(entity.velocity.y).toBe(-3)
+		})
+
+		it.each([30, 60, 144])('should converge to the requested speed at %i fps', (fps) => {
+			controls.moveTo(new Vector3(100, 0, 0), 2)
+
+			for (let i = 0; i < fps; i++) controls.step(1 / fps)
+
+			expect(entity.velocity.x).toBeCloseTo(2, 5)
+		})
+
+		it('should not overshoot the target', () => {
+			controls.moveTo(new Vector3(0.1, 0, 0), 100)
+
+			controls.step(DELTA)
+
+			expect(entity.velocity.x * DELTA).toBeLessThanOrEqual(0.1)
+		})
+
+		it('should stop once the last target is reached', () => {
+			entity.velocity.set(1, 0, 1)
+			controls.moveTo(new Vector3(0.01, 0, 0), 1)
+
+			controls.step(DELTA)
+
+			expect(entity.velocity.x).toBe(0)
+			expect(entity.velocity.z).toBe(0)
+		})
+
 		it('should flag the target as reached without steering', () => {
 			controls.moveTo(new Vector3(0.01, 0, 0), 1)
 

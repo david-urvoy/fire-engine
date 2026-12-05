@@ -5,7 +5,7 @@ import { useEntity, useGameLoopSystem } from '../game'
 
 export type PhysicBodyProps = RigidBodyProps & {
 	position?: [number, number, number]
-	move?: () => void
+	move?: (delta: number) => void
 }
 
 export function PhysicBody({ move, position, ...props }: PhysicBodyProps) {

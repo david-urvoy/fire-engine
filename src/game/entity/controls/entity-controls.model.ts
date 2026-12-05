@@ -1,8 +1,11 @@
 import { Vector3, type Vector3Like } from 'three'
 import { proxy, ref } from 'valtio'
+import { Vector3 as YukaVector3 } from 'yuka'
 
 import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
+
+const heading = new YukaVector3()
 
 export class EntityControls {
 	readonly entity: Entity
@@ -63,22 +66,21 @@ export class EntityControls {
 			return false
 		}
 
-		if (this.computeHasReached()) {
-			this.nextWaypoint()
+		if (this.computeHasReached() && !this.nextWaypoint()) {
+			velocity.x = 0
+			velocity.z = 0
 			return true
 		}
 
-		const targetMove = this.target
-			.clone()
-			.sub(this.entity.position)
-			.normalize()
-			.multiplyScalar(this.speed)
+		const dx = this.target.x - this.entity.position.x
+		const dz = this.target.z - this.entity.position.z
+		const distance = Math.hypot(dx, dz)
+		const speed = Math.min(this.speed, distance / delta)
+		const smoothing = 1 - Math.exp(-MOVEMENT_SMOOTHING * delta)
 
-		velocity
-			.set(velocity.x + targetMove.x, velocity.y + targetMove.y, velocity.z + targetMove.z)
-			.multiplyScalar(1 - Math.exp(-MOVEMENT_SMOOTHING * delta))
-		velocity.y = 0
-		this.entity.lookAt(velocity)
+		velocity.x += ((dx / distance) * speed - velocity.x) * smoothing
+		velocity.z += ((dz / distance) * speed - velocity.z) * smoothing
+		this.entity.lookAt(heading.set(velocity.x, 0, velocity.z))
 
 		return true
 	}
@@ -94,9 +96,10 @@ export class EntityControls {
 
 	private nextWaypoint() {
 		const waypoint = this.path[this.waypointIndex]
-		if (!waypoint) return
+		if (!waypoint) return false
 
 		this.target.copy(waypoint)
 		this.waypointIndex += 1
+		return true
 	}
 }

@@ -11,11 +11,11 @@ const ACTIONS = {
 		maxSpeed: 0,
 	},
 	walk: {
-		ratio: 50,
-		maxSpeed: 0.1,
+		ratio: 0.83,
+		maxSpeed: 6,
 	},
 	run: {
-		ratio: 20,
+		ratio: 0.33,
 		maxSpeed: Infinity,
 	},
 } as const

@@ -8,7 +8,7 @@ import { useNavMesh } from '../navmesh.context'
 export function PointOfInterestNavigation({
 	group,
 	pointOfInterest,
-	speed = 2,
+	speed = 1.15,
 }: {
 	group: string
 	pointOfInterest: string

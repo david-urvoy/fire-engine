@@ -11,37 +11,42 @@ export function useCharacterMovement(
 	const { entity } = useEntity()
 	const applyTeleport = useTeleport()
 	const position = useRef(new Vector3())
+	const displacement = useRef(new Vector3())
 
-	return useCallback(() => {
-		applyTeleport()
+	return useCallback(
+		(delta: number) => {
+			applyTeleport()
 
-		const body = entity.runtime.rigidBody
-		const controller = controllerRef?.current
-		if (!body || !controller || !entity.physic) return
+			const body = entity.runtime.rigidBody
+			const controller = controllerRef?.current
+			if (!body || !controller || !entity.physic) return
 
-		controller.computeColliderMovement(body.collider(0), entity.velocity, 8)
+			displacement.current.copy(entity.velocity).multiplyScalar(delta)
+			controller.computeColliderMovement(body.collider(0), displacement.current, 8)
 
-		const computedMovement = controller.computedMovement()
-		const translation = body.translation()
-		position.current.set(
-			translation.x + computedMovement.x,
-			translation.y + computedMovement.y,
-			translation.z + computedMovement.z,
-		)
+			const computedMovement = controller.computedMovement()
+			const translation = body.translation()
+			position.current.set(
+				translation.x + computedMovement.x,
+				translation.y + computedMovement.y,
+				translation.z + computedMovement.z,
+			)
 
-		if (entity.position.distanceToSquared(position.current) > 1e-6) {
-			entity.position.copy(position.current)
-			body.setNextKinematicTranslation(entity.position)
-		}
-		body.setNextKinematicRotation(entity.rotation)
-		entity.physic.setGrounded(controller.computedGrounded())
-	}, [
-		entity.runtime.rigidBody,
-		controllerRef,
-		applyTeleport,
-		entity.physic,
-		entity.position,
-		entity.rotation,
-		entity.velocity,
-	])
+			if (entity.position.distanceToSquared(position.current) > 1e-6) {
+				entity.position.copy(position.current)
+				body.setNextKinematicTranslation(entity.position)
+			}
+			body.setNextKinematicRotation(entity.rotation)
+			entity.physic.setGrounded(controller.computedGrounded())
+		},
+		[
+			entity.runtime.rigidBody,
+			controllerRef,
+			applyTeleport,
+			entity.physic,
+			entity.position,
+			entity.rotation,
+			entity.velocity,
+		],
+	)
 }

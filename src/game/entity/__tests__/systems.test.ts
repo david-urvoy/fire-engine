@@ -89,14 +89,44 @@ describe('PhysicSystem', () => {
 		expect(move).toHaveBeenCalledOnce()
 	})
 
-	it('should scale velocity by delta before moving', () => {
+	it('should pass delta to move without altering velocity', () => {
 		const entity = createEntity()
 		entity.velocity.set(60, 0, 0)
+		const move = vi.fn()
 		const system = new PhysicSystem()
-		system.register({ entity, move: () => expect(entity.velocity.x).toBeCloseTo(1) })
+		system.register({ entity, move })
 
 		system.step(DELTA)
 
-		expect(entity.velocity.x).toBeCloseTo(1)
+		expect(move).toHaveBeenCalledWith(DELTA)
+		expect(entity.velocity.x).toBe(60)
+	})
+})
+
+describe('GravitySystem', () => {
+	function fallingEntity() {
+		const entity = createEntity()
+		new PhysicSystem().register({ entity })
+		const gravity = new GravitySystem()
+		gravity.register(entity)
+		return { entity, gravity }
+	}
+
+	it.each([30, 60, 144])('should reach g after one second at %i fps', (fps) => {
+		const { entity, gravity } = fallingEntity()
+
+		for (let i = 0; i < fps; i++) gravity.step(1 / fps)
+
+		expect(entity.velocity.y).toBeCloseTo(-9.81, 5)
+	})
+
+	it('should stop falling once grounded', () => {
+		const { entity, gravity } = fallingEntity()
+		gravity.step(DELTA)
+		entity.physic?.setGrounded(true)
+
+		gravity.step(DELTA)
+
+		expect(entity.velocity.y).toBe(0)
 	})
 })

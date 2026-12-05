@@ -8,15 +8,14 @@ export class GravitySystem {
 		this.entities.forEach((entity) => {
 			if (!entity.physic) return
 
-			const { isGrounded } = entity.physic
-			const velocity = entity.velocity.y / delta
+			const { velocity } = entity
 
-			if (isGrounded && velocity <= 0) {
-				entity.velocity.y = 0
+			if (entity.physic.isGrounded && velocity.y <= 0) {
+				velocity.y = 0
 				return
 			}
 
-			entity.velocity.y = Math.max(velocity - GRAVITY_CONST * delta, -MAX_FALLING_SPEED)
+			velocity.y = Math.max(velocity.y - GRAVITY_CONST * delta, -MAX_FALLING_SPEED)
 		})
 	}
 

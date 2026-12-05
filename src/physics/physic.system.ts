@@ -2,7 +2,7 @@ import type { Entity } from '../game/entity/entity.model'
 
 type PhysicEntry = {
 	entity: Entity
-	move?: () => void
+	move?: (delta: number) => void
 }
 
 export class PhysicSystem {
@@ -13,8 +13,7 @@ export class PhysicSystem {
 			if (!entity.physic || entity.physic.isSleeping) return
 			if (entity.getSpeed() === 0 && !entity.pendingTeleport) return
 
-			entity.velocity.multiplyScalar(delta)
-			move?.()
+			move?.(delta)
 		})
 	}
 
