@@ -1,4 +1,5 @@
-import { Vector3 } from 'three'
+import type { RapierRigidBody } from '@react-three/rapier'
+import { Object3D, Vector3 } from 'three'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { EntityControls } from '../controls/entity-controls.model'
@@ -13,6 +14,11 @@ function createEntity(initialPosition?: [number, number, number]) {
 		initialPosition,
 		runtime: { rigidBody: null, object3D: null, animations: null },
 	})
+}
+
+function fakeRigidBody(translation: { x: number; y: number; z: number }, isValid = true) {
+	const body = { translation: () => translation, isValid: () => isValid }
+	return body as unknown as RapierRigidBody
 }
 
 describe('Entity', () => {
@@ -33,6 +39,29 @@ describe('Entity', () => {
 
 		entity.teleportTo(undefined)
 		expect(entity.pendingTeleport).toBeUndefined()
+	})
+
+	it('should read its position from the rigid body, then the object, then its initial position', () => {
+		const entity = createEntity([1, 0, 0])
+		expect(entity.position).toEqual(new Vector3(1, 0, 0))
+
+		const parent = new Object3D()
+		parent.position.set(0, 0, 10)
+		const object3D = new Object3D()
+		object3D.position.set(2, 0, 0)
+		parent.add(object3D)
+		entity.runtime.object3D = object3D
+		expect(entity.position).toEqual(new Vector3(2, 0, 10))
+
+		entity.runtime.rigidBody = fakeRigidBody({ x: 3, y: 4, z: 5 })
+		expect(entity.position).toEqual(new Vector3(3, 4, 5))
+	})
+
+	it('should ignore a removed rigid body', () => {
+		const entity = createEntity([1, 0, 0])
+		entity.runtime.rigidBody = fakeRigidBody({ x: 3, y: 4, z: 5 }, false)
+
+		expect(entity.position).toEqual(new Vector3(1, 0, 0))
 	})
 
 	it('should compute range from its position', () => {
@@ -166,6 +195,13 @@ describe('EntityControls', () => {
 	})
 
 	describe('follow', () => {
+		let object3D: Object3D
+
+		beforeEach(() => {
+			object3D = new Object3D()
+			entity.runtime.object3D = object3D
+		})
+
 		const path = [new Vector3(0, 0, 0), new Vector3(5, 0, 0), new Vector3(5, 0, 5)]
 
 		it('should target the first waypoint and start moving', () => {
@@ -191,7 +227,7 @@ describe('EntityControls', () => {
 			controls.step(DELTA)
 			expect(controls.target).toEqual(path[1])
 
-			entity.position.copy(path[1]!)
+			object3D.position.copy(path[1]!)
 			controls.step(DELTA)
 			expect(controls.target).toEqual(path[2])
 		})
@@ -199,7 +235,7 @@ describe('EntityControls', () => {
 		it('should stay on the last waypoint', () => {
 			controls.follow(path, 1)
 			for (const waypoint of path) {
-				entity.position.copy(waypoint)
+				object3D.position.copy(waypoint)
 				controls.step(DELTA)
 			}
 

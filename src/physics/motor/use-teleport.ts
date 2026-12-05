@@ -13,7 +13,6 @@ export function useTeleport() {
 
 		body.setTranslation(teleport, false)
 
-		entity.position.copy(teleport)
 		entity.velocity.set(0, 0, 0)
 		physic.setGrounded(false)
 

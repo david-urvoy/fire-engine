@@ -24,17 +24,12 @@ export function useCharacterMovement(
 			displacement.current.copy(entity.velocity).multiplyScalar(delta)
 			controller.computeColliderMovement(body.collider(0), displacement.current, 8)
 
-			const computedMovement = controller.computedMovement()
-			const translation = body.translation()
-			position.current.set(
-				translation.x + computedMovement.x,
-				translation.y + computedMovement.y,
-				translation.z + computedMovement.z,
-			)
+			const { x, y, z } = controller.computedMovement()
 
-			if (entity.position.distanceToSquared(position.current) > 1e-6) {
-				entity.position.copy(position.current)
-				body.setNextKinematicTranslation(entity.position)
+			if (x * x + y * y + z * z > 1e-6) {
+				const translation = body.translation()
+				position.current.set(translation.x + x, translation.y + y, translation.z + z)
+				body.setNextKinematicTranslation(position.current)
 			}
 			body.setNextKinematicRotation(entity.rotation)
 			entity.physic.setGrounded(controller.computedGrounded())
@@ -44,7 +39,6 @@ export function useCharacterMovement(
 			controllerRef,
 			applyTeleport,
 			entity.physic,
-			entity.position,
 			entity.rotation,
 			entity.velocity,
 		],

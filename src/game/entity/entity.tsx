@@ -35,9 +35,9 @@ export function Entity({ id, position, children }: EntityProps) {
 		animations?: Animations | null
 	}) => {
 		setEntity((entity) => {
-			if (object3D) entity.runtime.object3D = object3D
-			if (rigidBody) entity.runtime.rigidBody = rigidBody
-			if (animations) entity.runtime.animations = animations
+			if (object3D !== undefined) entity.runtime.object3D = object3D
+			if (rigidBody !== undefined) entity.runtime.rigidBody = rigidBody
+			if (animations !== undefined) entity.runtime.animations = animations
 			return entity
 		})
 	}

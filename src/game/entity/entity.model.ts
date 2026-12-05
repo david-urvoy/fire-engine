@@ -7,12 +7,13 @@ import type { EntityRuntime, PhysicState } from './entity.types'
 export class Entity {
 	readonly id: string
 	readonly name: string
-	readonly position: Vector3
 	readonly rotation: Quaternion
 	physic?: PhysicState
 	readonly runtime: EntityRuntime
 	pendingTeleport?: Vector3
 
+	private readonly initialPosition: Vector3
+	private readonly _position = new Vector3()
 	private _proxy = new MovingEntity()
 	private _quaternion = new Quaternion()
 
@@ -29,9 +30,17 @@ export class Entity {
 	}) {
 		this.id = id
 		this.name = name
-		this.position = new Vector3(...(initialPosition ?? [0, 0, 0]))
+		this.initialPosition = new Vector3(...(initialPosition ?? [0, 0, 0]))
 		this.rotation = new Quaternion()
 		this.runtime = runtime
+	}
+
+	get position(): Readonly<Vector3> {
+		const { rigidBody, object3D } = this.runtime
+
+		if (rigidBody?.isValid()) return this._position.copy(rigidBody.translation())
+		if (object3D) return object3D.getWorldPosition(this._position)
+		return this._position.copy(this.initialPosition)
 	}
 
 	teleportTo(target?: Vector3) {
