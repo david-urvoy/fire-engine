@@ -180,7 +180,17 @@ export function createDialogue(
 	dialogue: DialogueDefinition<Character<string>['id']>,
 	...extensions: QuestDialogueDefinition<string>[]
 ): AbstractDialogue {
-	return dialogue.isNpcOnly
-		? new NpcDialogue(dialogue)
-		: new PlayerDialogue(dialogue, extensions, { locked: dialogue.locked })
+	if (dialogue.isNpcOnly) {
+		const existing = dialogueStore.all.find(({ id }) => id === dialogue.id)
+		if (existing) return existing
+
+		const npcDialogue = new NpcDialogue(dialogue)
+		dialogueStore.all.push(npcDialogue)
+		return npcDialogue
+	}
+
+	if (dialogueStore.active?.locked) return dialogueStore.active
+
+	dialogueStore.active?.end()
+	return new PlayerDialogue(dialogue, extensions, { locked: dialogue.locked })
 }

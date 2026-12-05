@@ -12,7 +12,7 @@ export class DialogueSystem {
 	}
 
 	step(delta: number) {
-		dialogueStore.all.forEach((dialogue) => this._step({ dialogue, delta }))
+		Array.from(dialogueStore.all).forEach((dialogue) => this._step({ dialogue, delta }))
 		if (dialogueStore.active) this._step({ dialogue: dialogueStore.active, delta })
 	}
 }
