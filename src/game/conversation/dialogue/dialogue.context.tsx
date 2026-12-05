@@ -7,24 +7,24 @@ import {
 } from '../dsl/dialogue-definition.type'
 
 const DialogueContext = createContext<{
-	dialogues: Set<DialogueDefinition<string>>
-	questExtensions: Set<QuestDialogueDefinition<string>>
+	dialogues: ReadonlySet<DialogueDefinition<string>>
+	questExtensions: ReadonlySet<QuestDialogueDefinition<string>>
 	register: (definition: DialogueDefinition<string> | QuestDialogueDefinition<string>) => void
 	unregister: (definition: DialogueDefinition<string> | QuestDialogueDefinition<string>) => void
 } | null>(null)
 
-const QuestExtensionContext = createContext<{} | null>(null)
-
 export function DialogueProvider({ children }: PropsWithChildren) {
-	const [dialogues, setDialogues] = useState<Set<DialogueDefinition<string>>>(new Set())
-	const [questExtensions, setQuestExtensions] = useState<Set<QuestDialogueDefinition<string>>>(
-		new Set(),
+	const [dialogues, setDialogues] = useState<ReadonlySet<DialogueDefinition<string>>>(
+		() => new Set(),
 	)
+	const [questExtensions, setQuestExtensions] = useState<
+		ReadonlySet<QuestDialogueDefinition<string>>
+	>(() => new Set())
 
 	const register = useCallback(
 		(definition: DialogueDefinition<string> | QuestDialogueDefinition<string>) => {
-			if (isDialogueDefinition(definition)) setDialogues((prev) => prev.add(definition))
-			else setQuestExtensions((prev) => prev.add(definition))
+			if (isDialogueDefinition(definition)) setDialogues((prev) => new Set([...prev, definition]))
+			else setQuestExtensions((prev) => new Set([...prev, definition]))
 		},
 		[],
 	)
@@ -32,24 +32,16 @@ export function DialogueProvider({ children }: PropsWithChildren) {
 	const unregister = useCallback(
 		(definition: DialogueDefinition<string> | QuestDialogueDefinition<string>) => {
 			if (isDialogueDefinition(definition))
-				setDialogues((prev) => {
-					prev.delete(definition)
-					return prev
-				})
+				setDialogues((prev) => new Set([...prev].filter((item) => item !== definition)))
 			else
-				setQuestExtensions((prev) => {
-					prev.delete(definition)
-					return prev
-				})
+				setQuestExtensions((prev) => new Set([...prev].filter((item) => item !== definition)))
 		},
 		[],
 	)
 
 	return (
 		<DialogueContext.Provider value={{ dialogues, questExtensions, register, unregister }}>
-			<QuestExtensionContext.Provider value={{ register, unregister }}>
-				{children}
-			</QuestExtensionContext.Provider>
+			{children}
 		</DialogueContext.Provider>
 	)
 }

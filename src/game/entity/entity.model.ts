@@ -43,6 +43,12 @@ export class Entity {
 		return this._position.copy(this.initialPosition)
 	}
 
+	setRuntime({ object3D, rigidBody, animations }: EntityRuntime) {
+		if (object3D !== undefined) this.runtime.object3D = object3D
+		if (rigidBody !== undefined) this.runtime.rigidBody = rigidBody
+		if (animations !== undefined) this.runtime.animations = animations
+	}
+
 	teleportTo(target?: Vector3) {
 		this.pendingTeleport = target?.clone()
 		return this
