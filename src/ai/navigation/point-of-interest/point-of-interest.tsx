@@ -11,13 +11,13 @@ export function PointOfInterest<Group extends string = string>({
 	radius,
 	children,
 }: PropsWithChildren<PointOfInterest<Group>>) {
-	const { addPointOfInterest, removePointOfInterest } = useNavigation()
+	const navigation = useNavigation()
 
 	useEffect(() => {
 		const pointOfInterest = { id, name, group, position, radius }
-		addPointOfInterest(pointOfInterest)
-		return () => removePointOfInterest(pointOfInterest)
-	}, [id, name, group, position, radius, addPointOfInterest, removePointOfInterest])
+		navigation.addPointOfInterest(pointOfInterest)
+		return () => navigation.removePointOfInterest(pointOfInterest)
+	}, [id, name, group, position, radius, navigation])
 
 	return <group position={position}>{children}</group>
 }

@@ -1,33 +1,13 @@
 import { createContext, useContext, useState, type PropsWithChildren } from 'react'
 
-import type { PointOfInterest } from './point-of-interest/point-of-interest.model'
-import { PointOfInterestRegistry, type Zones } from './point-of-interest/point-of-interest.registry'
+import { PointOfInterestRegistry } from './point-of-interest/point-of-interest.registry'
 
-type NavigationContextType = {
-	zones: Zones
-	addZone: (zone: string) => void
-	addPointOfInterest: (pointOfInterest: PointOfInterest) => void
-	removePointOfInterest: (pointOfInterest: PointOfInterest) => void
-	nextPointOfInterest: (character: string, zone: string) => PointOfInterest | undefined
-	leavePointOfInterest: (character: string) => void
-}
-
-const NavigationContext = createContext<NavigationContextType | null>(null)
+const NavigationContext = createContext<PointOfInterestRegistry | null>(null)
 
 export function NavigationProvider({ children }: PropsWithChildren) {
-	const [value] = useState<NavigationContextType>(() => {
-		const registry = new PointOfInterestRegistry()
-		return {
-			zones: registry.zones,
-			addZone: (zone) => registry.addZone(zone),
-			addPointOfInterest: (pointOfInterest) => registry.addPointOfInterest(pointOfInterest),
-			removePointOfInterest: (pointOfInterest) => registry.removePointOfInterest(pointOfInterest),
-			nextPointOfInterest: (character, zone) => registry.nextPointOfInterest(character, zone),
-			leavePointOfInterest: (character) => registry.leavePointOfInterest(character),
-		}
-	})
+	const [registry] = useState(() => new PointOfInterestRegistry())
 
-	return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>
+	return <NavigationContext.Provider value={registry}>{children}</NavigationContext.Provider>
 }
 
 export function useNavigation() {

@@ -123,7 +123,7 @@ describe('GravitySystem', () => {
 	it('should stop falling once grounded', () => {
 		const { entity, gravity } = fallingEntity()
 		gravity.step(DELTA)
-		entity.physic?.setGrounded(true)
+		if (entity.physic) entity.physic.isGrounded = true
 
 		gravity.step(DELTA)
 

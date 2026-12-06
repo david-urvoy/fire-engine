@@ -1,21 +1,20 @@
-import { Quaternion, Vector3 } from 'three'
-import { MovingEntity, Vector3 as YukaVector3 } from 'yuka'
+import { Quaternion, Vector3, type Vector3Like } from 'three'
 
-import { INTERACTION_MAX_DISTANCE } from '../game.constants'
+import { INTERACTION_MAX_DISTANCE, UP } from '../game.constants'
 import type { EntityRuntime, PhysicState } from './entity.types'
 
 export class Entity {
 	readonly id: string
 	readonly name: string
-	readonly rotation: Quaternion
+	readonly rotation = new Quaternion()
+	readonly velocity = new Vector3()
 	physic?: PhysicState
 	readonly runtime: EntityRuntime
 	pendingTeleport?: Vector3
 
 	private readonly initialPosition: Vector3
 	private readonly _position = new Vector3()
-	private _proxy = new MovingEntity()
-	private _quaternion = new Quaternion()
+	private readonly _heading = new Quaternion()
 
 	constructor({
 		id,
@@ -31,7 +30,6 @@ export class Entity {
 		this.id = id
 		this.name = name
 		this.initialPosition = new Vector3(...(initialPosition ?? [0, 0, 0]))
-		this.rotation = new Quaternion()
 		this.runtime = runtime
 	}
 
@@ -62,18 +60,13 @@ export class Entity {
 		return this.distanceTo(target) <= maxDistance
 	}
 
-	get velocity() {
-		return this._proxy.velocity
-	}
-
 	getSpeed() {
-		return this._proxy.getSpeed()
+		return this.velocity.length()
 	}
 
-	lookAt(target: YukaVector3) {
-		this._proxy.lookAt(target)
-		this._quaternion.copy(this._proxy.rotation)
-		this.rotation.slerp(this._quaternion, 0.1)
+	turnTowards({ x, z }: Vector3Like) {
+		this._heading.setFromAxisAngle(UP, Math.atan2(x, z))
+		this.rotation.slerp(this._heading, 0.1)
 		return this
 	}
 }

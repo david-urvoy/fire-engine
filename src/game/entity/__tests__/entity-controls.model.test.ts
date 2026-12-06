@@ -134,7 +134,8 @@ describe('EntityControls', () => {
 		it('should stop horizontal velocity when not moving', () => {
 			entity.velocity.set(1, 2, 3)
 
-			expect(controls.step(DELTA)).toBe(false)
+			controls.step(DELTA)
+
 			expect(entity.velocity.x).toBe(0)
 			expect(entity.velocity.y).toBe(2)
 			expect(entity.velocity.z).toBe(0)
@@ -143,7 +144,8 @@ describe('EntityControls', () => {
 		it('should steer velocity toward the target', () => {
 			controls.moveTo(new Vector3(10, 0, 0), 1)
 
-			expect(controls.step(DELTA)).toBe(true)
+			controls.step(DELTA)
+
 			expect(entity.velocity.x).toBeGreaterThan(0)
 			expect(entity.velocity.y).toBe(0)
 			expect(entity.velocity.z).toBe(0)
@@ -185,12 +187,22 @@ describe('EntityControls', () => {
 			expect(entity.velocity.z).toBe(0)
 		})
 
-		it('should flag the target as reached without steering', () => {
+		it('should flag the target as reached and stop moving', () => {
 			controls.moveTo(new Vector3(0.01, 0, 0), 1)
 
-			expect(controls.step(DELTA)).toBe(true)
+			controls.step(DELTA)
+
 			expect(controls.hasReached).toBe(true)
+			expect(controls.isMoving).toBe(false)
 			expect(entity.getSpeed()).toBe(0)
+		})
+
+		it('should face its velocity', () => {
+			controls.moveTo(new Vector3(10, 0, 0), 1)
+
+			for (let i = 0; i < 60; i++) controls.step(DELTA)
+
+			expect(new Vector3(0, 0, 1).applyQuaternion(entity.rotation).x).toBeCloseTo(1, 3)
 		})
 	})
 
@@ -213,12 +225,11 @@ describe('EntityControls', () => {
 		})
 
 		it('should ignore an empty path', () => {
-			controls.moveTo(new Vector3(1, 0, 1), 1).setIsMoving(false)
+			controls.moveTo(new Vector3(1, 0, 1), 1)
 			controls.follow([], 2)
 
 			expect(controls.target).toEqual(new Vector3(1, 0, 1))
 			expect(controls.speed).toBe(1)
-			expect(controls.isMoving).toBe(false)
 		})
 
 		it('should advance to the next waypoint once reached', () => {
@@ -230,6 +241,27 @@ describe('EntityControls', () => {
 			object3D.position.copy(path[1]!)
 			controls.step(DELTA)
 			expect(controls.target).toEqual(path[2])
+		})
+
+		it('should only flag the last waypoint as reached', () => {
+			controls.follow(path, 1)
+
+			controls.step(DELTA)
+			object3D.position.copy(path[1]!)
+			controls.step(DELTA)
+
+			expect(controls.hasReached).toBe(false)
+			expect(controls.isMoving).toBe(true)
+		})
+
+		it('should drop the previous path when given a new target', () => {
+			controls.follow(path, 1)
+			controls.moveTo(new Vector3(0, 0, 0), 1)
+
+			controls.step(DELTA)
+
+			expect(controls.target).toEqual(new Vector3(0, 0, 0))
+			expect(controls.hasReached).toBe(true)
 		})
 
 		it('should stay on the last waypoint', () => {

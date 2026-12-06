@@ -1,6 +1,5 @@
 import { type Dexie } from 'dexie'
 import { createContext, Suspense, useContext, useState, type PropsWithChildren } from 'react'
-import { EntityManager as YukaEntityManager } from 'yuka'
 
 import { NavigationProvider, NavMeshProvider } from '../ai'
 import { DialogueProvider } from './conversation/dialogue/dialogue.context'
@@ -15,7 +14,6 @@ export interface GameProviderProps {
 interface GameContextValue extends GameProviderProps {
 	entityManager: EntityManager
 	controlsManager: EntityControlsManager
-	yukaEntityManager: YukaEntityManager
 }
 
 const GameContext = createContext<GameContextValue | null>(null)
@@ -23,7 +21,6 @@ const GameContext = createContext<GameContextValue | null>(null)
 export function GameProvider({ database, children }: PropsWithChildren<GameProviderProps>) {
 	const [entityManager] = useState(() => new EntityManager())
 	const [controlsManager] = useState(() => new EntityControlsManager())
-	const [yukaEntityManager] = useState(() => new YukaEntityManager())
 
 	return (
 		<Suspense fallback="Loading...">
@@ -31,7 +28,6 @@ export function GameProvider({ database, children }: PropsWithChildren<GameProvi
 				value={{
 					entityManager,
 					controlsManager,
-					yukaEntityManager,
 					database,
 				}}
 			>

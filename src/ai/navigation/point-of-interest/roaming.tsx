@@ -12,20 +12,20 @@ export function PointOfInterestRoam({
 	interval?: number
 }) {
 	const { id } = useEntity()
-	const { nextPointOfInterest, leavePointOfInterest } = useNavigation()
+	const navigation = useNavigation()
 	const [pointOfInterest, setPointOfInterest] = useState<string>()
 
 	useEffect(() => {
 		const intervalId = setInterval(() => {
-			const next = nextPointOfInterest(id, group)
+			const next = navigation.nextPointOfInterest(id, group)
 			if (next) setPointOfInterest(next.id)
 		}, interval)
 
 		return () => {
 			clearInterval(intervalId)
-			leavePointOfInterest(id)
+			navigation.leavePointOfInterest(id)
 		}
-	}, [id, group, interval, nextPointOfInterest, leavePointOfInterest])
+	}, [id, group, interval, navigation])
 
 	return pointOfInterest ? (
 		<PointOfInterestNavigation group={group} pointOfInterest={pointOfInterest} />

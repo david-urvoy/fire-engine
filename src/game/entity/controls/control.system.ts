@@ -5,10 +5,7 @@ export class ControlSystem {
 
 	step(delta: number) {
 		this.controls.forEach((controls) => {
-			const { physic } = controls.entity
-			if (!physic || physic.isSleeping) return
-
-			controls.step(delta)
+			if (controls.entity.physic) controls.step(delta)
 		})
 	}
 

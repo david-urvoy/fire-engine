@@ -1,11 +1,8 @@
 import { Vector3, type Vector3Like } from 'three'
 import { proxy, ref } from 'valtio'
-import { Vector3 as YukaVector3 } from 'yuka'
 
 import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
-
-const heading = new YukaVector3()
 
 export class EntityControls {
 	readonly entity: Entity
@@ -26,23 +23,12 @@ export class EntityControls {
 		return this.entity.id
 	}
 
-	setIsMoving(isMoving: boolean) {
-		this.isMoving = isMoving
-		return this
-	}
-
 	moveTo(target: Vector3Like, speed: number) {
-		this.target.copy(target)
-		this.speed = speed
-		this.isMoving = true
-		return this
+		return this.follow([target], speed)
 	}
 
 	moveBy(delta: Vector3Like, speed = 1) {
-		this.target.copy(this.entity.position).add(delta)
-		this.speed = speed
-		this.isMoving = true
-		return this
+		return this.moveTo(this.entity.position.clone().add(delta), speed)
 	}
 
 	follow(path: readonly Vector3Like[], speed: number) {
@@ -54,44 +40,38 @@ export class EntityControls {
 		this.target.copy(start)
 		this.speed = speed
 		this.isMoving = true
+		this.hasReached = false
 		return this
 	}
 
 	step(delta: number) {
-		const velocity = this.entity.velocity
+		const { velocity, position } = this.entity
+
+		if (this.isMoving && this.isAtTarget() && !this.nextWaypoint()) {
+			this.isMoving = false
+			this.hasReached = true
+		}
 
 		if (!this.isMoving) {
 			velocity.x = 0
 			velocity.z = 0
-			return false
+			return
 		}
 
-		if (this.computeHasReached() && !this.nextWaypoint()) {
-			velocity.x = 0
-			velocity.z = 0
-			return true
-		}
-
-		const dx = this.target.x - this.entity.position.x
-		const dz = this.target.z - this.entity.position.z
+		const dx = this.target.x - position.x
+		const dz = this.target.z - position.z
 		const distance = Math.hypot(dx, dz)
 		const speed = Math.min(this.speed, distance / delta)
 		const smoothing = 1 - Math.exp(-MOVEMENT_SMOOTHING * delta)
 
 		velocity.x += ((dx / distance) * speed - velocity.x) * smoothing
 		velocity.z += ((dz / distance) * speed - velocity.z) * smoothing
-		this.entity.lookAt(heading.set(velocity.x, 0, velocity.z))
-
-		return true
+		this.entity.turnTowards(velocity)
 	}
 
-	private computeHasReached() {
-		const dx = this.target.x - this.entity.position.x
-		const dz = this.target.z - this.entity.position.z
-		const hasReached = Math.hypot(dx, dz) < POSITION_EPSILON
-
-		this.hasReached = hasReached
-		return hasReached
+	private isAtTarget() {
+		const { x, z } = this.entity.position
+		return Math.hypot(this.target.x - x, this.target.z - z) < POSITION_EPSILON
 	}
 
 	private nextWaypoint() {

@@ -1,12 +1,4 @@
-import {
-	createContext,
-	use,
-	useCallback,
-	useContext,
-	useEffect,
-	useState,
-	type PropsWithChildren,
-} from 'react'
+import { createContext, use, useContext, useEffect, useState, type PropsWithChildren } from 'react'
 import { NavMesh, NavMeshLoader } from 'yuka'
 
 type NavMeshContextValue = {
@@ -14,16 +6,12 @@ type NavMeshContextValue = {
 	setNavMeshSource: (source: string) => void
 }
 
-const NavMeshContext = createContext<NavMeshContextValue>({
-	setNavMeshSource: () => {},
-})
+const NavMeshContext = createContext<NavMeshContextValue | null>(null)
 
 const navMeshCache = new Map<string, Promise<NavMesh>>()
 
 export function NavMeshProvider({ children }: PropsWithChildren) {
-	const [source, setSource] = useState<string | null>(null)
-
-	const setNavMeshSource = useCallback((source: string) => setSource(source), [])
+	const [source, setNavMeshSource] = useState<string | null>(null)
 
 	const navMesh = source
 		? use(navMeshCache.getOrInsertComputed(source, () => new NavMeshLoader().load(source)))

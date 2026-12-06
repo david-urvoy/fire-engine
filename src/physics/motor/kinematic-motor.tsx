@@ -1,14 +1,11 @@
 import { type PropsWithChildren } from 'react'
 
-import { useEntity, type CharacterDimensions } from '../../game'
+import { useEntity } from '../../game'
 import { PhysicBody, type PhysicBodyProps } from '../body'
 import { useCharacterController } from '../character-controller'
-import { useCharacterMovement } from './use-controlled-rigid-body'
+import { useCharacterMovement } from './use-character-movement'
 
-export function KinematicMotor({
-	children,
-	...props
-}: PropsWithChildren<{ dimensions?: CharacterDimensions } & PhysicBodyProps>) {
+export function KinematicMotor({ children, ...props }: PropsWithChildren<PhysicBodyProps>) {
 	const { entity } = useEntity()
 	const characterController = useCharacterController()
 	const move = useCharacterMovement(characterController)

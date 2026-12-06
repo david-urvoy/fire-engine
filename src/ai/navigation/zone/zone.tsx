@@ -8,9 +8,9 @@ export function Zone<Id extends string = string>({
 	children,
 	...props
 }: PropsWithChildren<GroupProps & { id: Id }>) {
-	const { addZone } = useNavigation()
+	const navigation = useNavigation()
 
-	useEffect(() => addZone(id), [id, addZone])
+	useEffect(() => navigation.addZone(id), [id, navigation])
 
 	return <group {...props}>{children}</group>
 }

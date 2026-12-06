@@ -5,8 +5,6 @@ import type { Animations } from '../../animation/character-animation'
 
 export interface PhysicState {
 	isGrounded: boolean
-	setGrounded: (grounded: boolean) => void
-	isSleeping: boolean
 }
 
 export interface EntityRuntime {

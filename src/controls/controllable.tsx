@@ -1,7 +1,6 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
-import type { Vector2 } from 'three'
-import { Vector3 } from 'three/src/math/Vector3.js'
+import { useEffect } from 'react'
+import { Vector3, type Vector2 } from 'three'
 import { useSnapshot } from 'valtio'
 
 import { CameraTracking } from '../camera'
@@ -17,31 +16,23 @@ function usePlayerDirection(): [Vector2, number] {
 	return isMobile ? [gamepad.direction, 0.57] : keyboardDirection
 }
 
+const movement = new Vector3()
+
 function useCharacterMove() {
 	const { uiMode } = useSnapshot(game)
 	const getPlayer = usePlayer()
 	const [direction, speed] = usePlayerDirection()
-	const movement = useRef(new Vector3())
-
-	useEffect(() => {
-		const player = getPlayer()
-		if (!player) return
-
-		const canMove = uiMode === 'gameplay' || uiMode === 'playerMenu'
-		if (canMove) movement.current.set(direction.x, 0, direction.y)
-		else movement.current.set(0, 0, 0)
-		player.setIsMoving(movement.current.length() > 0)
-	}, [direction.x, direction.y, uiMode, getPlayer])
+	const canMove = uiMode === 'gameplay' || uiMode === 'playerMenu'
 
 	useFrame(() => {
 		const player = getPlayer()
 		if (!player) return
 
-		const target = movement.current
-			.clone()
+		movement
+			.set(direction.x, 0, direction.y)
 			.applyQuaternion(player.entity.rotation)
-			.multiplyScalar(8)
-		player.moveBy(target, speed)
+			.multiplyScalar(canMove ? 8 : 0)
+		player.moveBy(movement, speed)
 	})
 }
 

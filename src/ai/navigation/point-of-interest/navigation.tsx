@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Vector3 as YukaVector3 } from 'yuka'
 
 import { useEntity } from '../../../game'
@@ -16,24 +16,19 @@ export function PointOfInterestNavigation({
 }) {
 	const { entity, controls } = useEntity()
 	const { navMesh } = useNavMesh()
-	const { zones } = useNavigation()
-
-	const targetPointOfInterest = useMemo(
-		() => zones.get(group)?.get(pointOfInterest),
-		[zones, group, pointOfInterest],
-	)
-
-	const path = useMemo(() => {
-		if (!targetPointOfInterest || !navMesh) return undefined
-		return navMesh.findPath(
-			new YukaVector3(entity.position.x, entity.position.y, entity.position.z),
-			new YukaVector3(...targetPointOfInterest.position),
-		)
-	}, [entity.position, navMesh, targetPointOfInterest])
+	const navigation = useNavigation()
 
 	useEffect(() => {
-		if (path) controls.follow(path, speed)
-	}, [path, speed, controls])
+		const destination = navigation.zones.get(group)?.get(pointOfInterest)
+		if (!destination || !navMesh) return
 
-	return <></>
+		const { x, y, z } = entity.position
+		const path = navMesh.findPath(
+			new YukaVector3(x, y, z),
+			new YukaVector3(...destination.position),
+		)
+		controls.follow(path, speed)
+	}, [navigation, group, pointOfInterest, navMesh, entity, controls, speed])
+
+	return null
 }
