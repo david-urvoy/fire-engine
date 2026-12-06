@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { GravitySystem } from '../../../physics/gravity/gravity.system'
 import { PhysicSystem } from '../../../physics/physic.system'
+import { GRAVITY_CONST, MAX_FRAME_DELTA } from '../../game.constants'
+import { GameLoopSystem } from '../../system/game-loop.system'
 import { ControlSystem } from '../controls/control.system'
 import { EntityControls } from '../controls/entity-controls.model'
 import { Entity } from '../entity.model'
@@ -157,5 +159,32 @@ describe('GravitySystem', () => {
 		gravity.step(DELTA)
 
 		expect(entity.velocity.y).toBe(0)
+	})
+})
+
+describe('GameLoopSystem', () => {
+	it('should cap a long frame so a loading hitch cannot push entities through the floor', () => {
+		const entity = createEntity()
+		const move = vi.fn()
+		const loop = new GameLoopSystem()
+		loop.physic.register({ entity, move })
+		loop.gravity.register(entity)
+
+		loop.step(3)
+
+		expect(entity.velocity.y).toBeCloseTo(-GRAVITY_CONST * MAX_FRAME_DELTA, 5)
+		expect(move).toHaveBeenCalledWith(MAX_FRAME_DELTA)
+	})
+
+	it('should keep short frames untouched', () => {
+		const entity = createEntity()
+		const move = vi.fn()
+		const loop = new GameLoopSystem()
+		loop.physic.register({ entity, move })
+		loop.gravity.register(entity)
+
+		loop.step(DELTA)
+
+		expect(move).toHaveBeenCalledWith(DELTA)
 	})
 })

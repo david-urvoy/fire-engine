@@ -5,27 +5,39 @@ import { Vector3 } from 'three'
 
 import { useEntity } from '../../game'
 import type { Entity } from '../../game/entity/entity.model'
+import { characterDimensions, GROUND_SNAP_DISTANCE } from '../../game/game.constants'
 
 const displacement = new Vector3()
 const nextPosition = new Vector3()
+const teleportPosition = new Vector3()
 
-function applyPendingTeleport(entity: Entity, body: RapierRigidBody) {
-	if (!entity.pendingTeleport || !entity.physic) return
+function applyPendingTeleport(entity: Entity, body: RapierRigidBody): boolean {
+	if (!entity.pendingTeleport || !entity.physic) return false
 
-	body.setTranslation(entity.pendingTeleport, false)
+	teleportPosition
+		.copy(entity.pendingTeleport)
+		.setY(entity.pendingTeleport.y + characterDimensions.offset)
+	body.setTranslation(teleportPosition, false)
 	entity.velocity.set(0, 0, 0)
 	entity.physic.isGrounded = false
 	entity.teleportTo(undefined)
+	return true
 }
 
 function moveCharacter(entity: Entity, controller: KinematicCharacterController, delta: number) {
 	const body = entity.runtime.rigidBody
 	if (!body || !entity.physic) return
 
-	applyPendingTeleport(entity, body)
+	if (applyPendingTeleport(entity, body)) return
 
+	const collider = body.collider(0)
 	displacement.copy(entity.velocity).multiplyScalar(delta)
-	controller.computeColliderMovement(body.collider(0), displacement, 8)
+	controller.computeColliderMovement(collider, displacement, 8)
+
+	if (displacement.y < 0 && controller.computedGrounded()) {
+		displacement.y -= GROUND_SNAP_DISTANCE
+		controller.computeColliderMovement(collider, displacement, 8)
+	}
 
 	const { x, y, z } = controller.computedMovement()
 
