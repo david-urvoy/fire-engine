@@ -27,7 +27,7 @@ export function PointOfInterestNavigation({
 			new YukaVector3(x, y, z),
 			new YukaVector3(...destination.position),
 		)
-		controls.follow(path, speed)
+		controls.follow(path, speed, { avoidObstacles: true })
 	}, [navigation, group, pointOfInterest, navMesh, entity, controls, speed])
 
 	return null

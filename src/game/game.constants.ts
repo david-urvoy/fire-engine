@@ -15,3 +15,7 @@ export const POSITION_EPSILON = 0.05
 
 export const characterDimensions = { height: 1.8, radius: 0.25, offset: 0.01 } as const
 export type CharacterDimensions = typeof characterDimensions
+
+export const AVOIDANCE_HORIZON = 2
+export const AVOIDANCE_CLEARANCE = characterDimensions.radius * 2 + 0.4
+export const AVOIDANCE_STRENGTH = 3

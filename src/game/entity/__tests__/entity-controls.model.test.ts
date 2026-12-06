@@ -254,6 +254,32 @@ describe('EntityControls', () => {
 			expect(controls.isMoving).toBe(true)
 		})
 
+		it('should steer around obstacles only when asked to', () => {
+			const obstacle = { position: { x: 0, z: -1 }, velocity: { x: 0, z: 0 } }
+
+			controls.follow([new Vector3(0, 0, -5)], 1)
+			controls.step(DELTA, [obstacle])
+			expect(entity.velocity.x).toBe(0)
+
+			controls.follow([new Vector3(0, 0, -5)], 1, { avoidObstacles: true })
+			controls.step(DELTA, [obstacle])
+			expect(entity.velocity.x).not.toBe(0)
+		})
+
+		it('should not avoid itself', () => {
+			controls.follow([new Vector3(0, 0, -5)], 1, { avoidObstacles: true })
+			controls.step(DELTA, [entity])
+
+			expect(entity.velocity.x).toBe(0)
+		})
+
+		it('should stop avoiding when given a direct target', () => {
+			controls.follow([new Vector3(0, 0, -5)], 1, { avoidObstacles: true })
+			controls.moveTo(new Vector3(0, 0, -5), 1)
+
+			expect(controls.avoidsObstacles).toBe(false)
+		})
+
 		it('should drop the previous path when given a new target', () => {
 			controls.follow(path, 1)
 			controls.moveTo(new Vector3(0, 0, 0), 1)

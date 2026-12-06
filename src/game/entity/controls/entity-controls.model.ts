@@ -1,8 +1,10 @@
 import { Vector3, type Vector3Like } from 'three'
 import { proxy, ref } from 'valtio'
 
+import type { MovingBody, PlanarVector } from '../../../lib/types/3d.types'
 import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
+import { avoid } from './avoidance'
 
 export class EntityControls {
 	readonly entity: Entity
@@ -10,6 +12,7 @@ export class EntityControls {
 	speed = 1
 	isMoving = false
 	hasReached = false
+	avoidsObstacles = false
 
 	private path: Vector3Like[] = ref([])
 	private waypointIndex = 0
@@ -31,7 +34,11 @@ export class EntityControls {
 		return this.moveTo(this.entity.position.clone().add(delta), speed)
 	}
 
-	follow(path: readonly Vector3Like[], speed: number) {
+	follow(
+		path: readonly Vector3Like[],
+		speed: number,
+		{ avoidObstacles = false }: { avoidObstacles?: boolean } = {},
+	) {
 		const [start] = path
 		if (!start) return this
 
@@ -41,10 +48,11 @@ export class EntityControls {
 		this.speed = speed
 		this.isMoving = true
 		this.hasReached = false
+		this.avoidsObstacles = avoidObstacles
 		return this
 	}
 
-	step(delta: number) {
+	step(delta: number, obstacles: readonly MovingBody[] = []) {
 		const { velocity, position } = this.entity
 
 		if (this.isMoving && this.isAtTarget() && !this.nextWaypoint()) {
@@ -62,11 +70,22 @@ export class EntityControls {
 		const dz = this.target.z - position.z
 		const distance = Math.hypot(dx, dz)
 		const speed = Math.min(this.speed, distance / delta)
+		const desired = this.avoid(
+			{ x: (dx / distance) * speed, z: (dz / distance) * speed },
+			obstacles,
+		)
 		const smoothing = 1 - Math.exp(-MOVEMENT_SMOOTHING * delta)
 
-		velocity.x += ((dx / distance) * speed - velocity.x) * smoothing
-		velocity.z += ((dz / distance) * speed - velocity.z) * smoothing
+		velocity.x += (desired.x - velocity.x) * smoothing
+		velocity.z += (desired.z - velocity.z) * smoothing
 		this.entity.turnTowards(velocity)
+	}
+
+	private avoid(desired: PlanarVector, obstacles: readonly MovingBody[]) {
+		if (!this.avoidsObstacles) return desired
+
+		const others = obstacles.filter((obstacle) => obstacle !== this.entity)
+		return avoid(this.entity.position, desired, others)
 	}
 
 	private isAtTarget() {
@@ -79,7 +98,7 @@ export class EntityControls {
 		if (!waypoint) return false
 
 		this.target.copy(waypoint)
-		this.waypointIndex += 1
+		this.waypointIndex++
 		return true
 	}
 }

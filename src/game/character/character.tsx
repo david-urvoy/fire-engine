@@ -4,6 +4,7 @@ import { CapsuleCollider } from '@react-three/rapier'
 import { Visual } from '../../3d/visual/visual'
 import { eventBus } from '../../lib'
 import { Gravity, KinematicMotor } from '../../physics'
+import { Obstacle } from '../entity/controls/obstacle'
 import { Entity, type EntityProps } from '../entity/entity'
 import { characterDimensions } from '../game.store'
 import { CharacterProvider } from './character.context'
@@ -37,6 +38,7 @@ export function Character({
 					</Visual>
 				</KinematicMotor>
 				<Gravity />
+				<Obstacle />
 			</CharacterProvider>
 		</Entity>
 	)

@@ -53,6 +53,35 @@ describe('ControlSystem', () => {
 	})
 })
 
+describe('ControlSystem obstacles', () => {
+	it('should make navigating entities steer around registered obstacles', () => {
+		const entity = createEntity()
+		const obstacle = new Entity({
+			id: 'obstacle',
+			initialPosition: [0, 0, -1],
+			runtime: { rigidBody: null, object3D: null, animations: null },
+		})
+		const controls = new EntityControls(entity).follow([new Vector3(0, 0, -5)], 1, {
+			avoidObstacles: true,
+		})
+		new PhysicSystem().register({ entity })
+		const system = new ControlSystem()
+		system.register(controls)
+		system.addObstacle(entity)
+		system.addObstacle(obstacle)
+
+		system.step(DELTA)
+		const avoiding = entity.velocity.x
+
+		system.removeObstacle(obstacle)
+		entity.velocity.set(0, 0, 0)
+		system.step(DELTA)
+
+		expect(avoiding).not.toBe(0)
+		expect(entity.velocity.x).toBe(0)
+	})
+})
+
 describe('PhysicSystem', () => {
 	it('should not assume a newly registered entity is grounded', () => {
 		const entity = createEntity()

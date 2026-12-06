@@ -1,11 +1,15 @@
+import type { Entity } from '../entity.model'
 import type { EntityControls } from './entity-controls.model'
 
 export class ControlSystem {
 	private controls = new Set<EntityControls>()
+	private obstacles = new Set<Entity>()
 
 	step(delta: number) {
+		const obstacles = Array.from(this.obstacles)
+
 		this.controls.forEach((controls) => {
-			if (controls.entity.physic) controls.step(delta)
+			if (controls.entity.physic) controls.step(delta, obstacles)
 		})
 	}
 
@@ -15,5 +19,13 @@ export class ControlSystem {
 
 	unregister(controls: EntityControls) {
 		this.controls.delete(controls)
+	}
+
+	addObstacle(entity: Entity) {
+		this.obstacles.add(entity)
+	}
+
+	removeObstacle(entity: Entity) {
+		this.obstacles.delete(entity)
 	}
 }
