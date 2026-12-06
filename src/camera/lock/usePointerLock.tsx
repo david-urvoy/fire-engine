@@ -9,7 +9,7 @@ export function usePointerLock() {
 	const { isPaused } = useSnapshot(game)
 
 	useEffect(() => {
-		if (isPaused) controlsRef.current?.unlock()
+		if (isPaused) game.pointer.unlock()
 	}, [isPaused])
 
 	useEffect(() => {

@@ -6,11 +6,13 @@ export const playerMenuStore = proxy({
 	isOpen: false,
 	open() {
 		playerMenuStore.isOpen = true
-		game.pointer.ref.current?.unlock()
+		game.pointer.unlock()
 	},
 	close() {
+		if (!playerMenuStore.isOpen) return
+
 		playerMenuStore.isOpen = false
-		game.pointer.ref.current?.lock()
+		game.pointer.lock()
 	},
 	toggle() {
 		if (playerMenuStore.isOpen) playerMenuStore.close()

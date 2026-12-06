@@ -11,7 +11,7 @@ export type DefaultEventMap = {
 	QuestEvents
 
 function isPointerLocked() {
-	return game.pointer.ref.current?.isLocked ?? false
+	return game.pointer.isLocked
 }
 
 export const eventBus = new EventBus<DefaultEventMap>({

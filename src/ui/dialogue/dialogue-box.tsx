@@ -57,8 +57,8 @@ export function DialogueEventBlocker() {
 			events.enabled = !isDialogueMode
 
 			if (previousModeRef.current !== null && previousModeRef.current !== isDialogueMode) {
-				if (isDialogueMode) game.pointer.ref.current?.unlock()
-				else game.pointer.ref.current?.lock()
+				if (isDialogueMode) game.pointer.unlock()
+				else game.pointer.lock()
 			}
 
 			previousModeRef.current = isDialogueMode

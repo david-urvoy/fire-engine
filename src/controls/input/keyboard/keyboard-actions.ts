@@ -15,7 +15,7 @@ export function useKeyboardActions(): Partial<Record<Action, () => void>> {
 			game.camera.type = game.camera.type === 'first-person' ? 'orbit' : 'first-person'
 		},
 		pause: game.pause,
-		fullscreen: game.toggleFullscreen,
+		fullscreen: () => game.toggleFullscreen(),
 		snap: () => {
 			const sphere = entityManager.get('sphere')
 			if (!sphere) return

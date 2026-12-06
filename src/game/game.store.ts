@@ -20,10 +20,10 @@ export const game = proxy({
 		return this.interface.pauseMenu.isActive
 	},
 	pause() {
-		this.interface.pauseMenu.isActive = true
+		game.interface.pauseMenu.pause()
 	},
 	resume() {
-		this.interface.pauseMenu.isActive = false
+		game.interface.pauseMenu.resume()
 	},
 
 	get uiMode(): 'gameplay' | 'pause' | 'playerMenu' | 'dialogue' | 'narrative' {
