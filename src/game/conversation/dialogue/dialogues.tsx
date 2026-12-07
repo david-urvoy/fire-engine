@@ -11,18 +11,18 @@ export interface DialogueProps {
 }
 
 export function Dialogues({ resolver }: DialogueProps) {
-	const { character } = useCharacter()
+	const { id } = useCharacter()
 	const { questExtensions } = useDialogue()
 
 	useEffect(() => {
 		const unsubscribe = eventBus.on('character_interacted', ({ characterId }) => {
-			if (characterId !== character.id) return
+			if (characterId !== id) return
 			const dialogue = resolver()
 			createDialogue(structuredClone(dialogue), ...Array.from(questExtensions))
 		})
 
 		return () => unsubscribe()
-	}, [character.id, resolver, questExtensions])
+	}, [id, resolver, questExtensions])
 
 	return <></>
 }

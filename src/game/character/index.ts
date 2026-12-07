@@ -1,3 +1,3 @@
 export * from './character'
-export * as CharacterModel from './character.model'
+export * from './character.context'
 export type { Character as CharacterType } from './character.types'

@@ -1,26 +1,20 @@
 import { createContext, useContext, type PropsWithChildren } from 'react'
 
-import type { Character } from './character.model'
+import type { Character } from './character.types'
 
-type CharacterContextType = {
-	character: Character
-}
-
-const CharacterContext = createContext<CharacterContextType | null>(null)
+const CharacterContext = createContext<Character | null>(null)
 
 export function CharacterProvider({
 	character,
 	children,
-}: PropsWithChildren<CharacterContextType>) {
-	return <CharacterContext.Provider value={{ character }}>{children}</CharacterContext.Provider>
+}: PropsWithChildren<{ character: Character }>) {
+	return <CharacterContext.Provider value={character}>{children}</CharacterContext.Provider>
 }
 
 export function useCharacter() {
-	const context = useContext(CharacterContext)
+	const character = useContext(CharacterContext)
 
-	if (!context) {
-		throw new Error('useCharacter must be used within a CharacterProvider')
-	}
+	if (!character) throw new Error('useCharacter must be used within a CharacterProvider')
 
-	return context
+	return character
 }

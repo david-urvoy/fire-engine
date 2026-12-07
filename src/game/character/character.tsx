@@ -8,22 +8,24 @@ import { Entity, type EntityProps } from '../entity/entity'
 import { characterDimensions } from '../game.constants'
 import { eventBus } from '../game.events'
 import { CharacterProvider } from './character.context'
-import { Character as CharacterModel } from './character.model'
+import type { Character as CharacterType } from './character.types'
+
+export type CharacterProps = Omit<EntityProps, 'id'> & {
+	character: CharacterType
+	height?: number
+}
 
 export function Character({
-	id,
+	character,
 	position = [0, 0, 0],
 	height = characterDimensions.height,
 	children,
-	...props
-}: EntityProps & {
-	height?: number
-	name: string
-	position?: [number, number, number]
-}) {
+}: CharacterProps) {
+	const { id } = character
+
 	return (
-		<Entity id={id} position={position} {...props}>
-			<CharacterProvider character={new CharacterModel(id, props.name, '', 0)}>
+		<Entity id={id} position={position}>
+			<CharacterProvider character={character}>
 				<KinematicMotor userData={{ id }} colliders={false}>
 					<CapsuleCollider
 						args={[(height - characterDimensions.radius * 2) * 0.5, characterDimensions.radius]}
