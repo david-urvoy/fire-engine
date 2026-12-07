@@ -1,7 +1,9 @@
 import { useEffect, type PropsWithChildren } from 'react'
 import { Mesh } from 'three'
 
-import { game, useEntity, useGame } from '../../game'
+import { useEntity } from '../../game/entity/entity.context'
+import { useGame } from '../../game/game.context'
+import { game } from '../../game/game.store'
 import type { GroupProps } from '../../lib'
 import { LAYERS } from '../../lib/enums/layers'
 

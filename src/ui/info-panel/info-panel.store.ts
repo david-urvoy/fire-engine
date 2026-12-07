@@ -1,15 +1,15 @@
 import { proxy } from 'valtio'
 
-import { game } from '../../game'
+import { pointer } from '../../camera/lock/pointer-lock.store'
 
 export const infoPanelStore = proxy({
 	content: null as string | null,
 	set(content: string) {
 		infoPanelStore.content = content
-		game.pointer.unlock()
+		pointer.unlock()
 	},
 	clear() {
 		infoPanelStore.content = null
-		game.pointer.lock()
+		pointer.lock()
 	},
 })

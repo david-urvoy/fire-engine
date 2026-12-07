@@ -3,7 +3,7 @@ import type { RapierRigidBody } from '@react-three/rapier'
 import { useCallback, type RefObject } from 'react'
 import { Vector3 } from 'three'
 
-import { useEntity } from '../../game'
+import { useEntity } from '../../game/entity/entity.context'
 import type { Entity } from '../../game/entity/entity.model'
 import { characterDimensions, GROUND_SNAP_DISTANCE } from '../../game/game.constants'
 

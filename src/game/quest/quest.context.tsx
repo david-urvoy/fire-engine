@@ -1,8 +1,8 @@
 import { createContext, useEffect, type PropsWithChildren } from 'react'
 
-import { eventBus } from '../../lib'
 import type { DialogueDefinition, QuestDialogueDefinition } from '../conversation'
 import { useGame } from '../game.context'
+import { eventBus } from '../game.events'
 import { useCompleteQuest, useFailQuest, useStartQuest, type QuestRecord } from './quest-store'
 
 const QuestContext = createContext<

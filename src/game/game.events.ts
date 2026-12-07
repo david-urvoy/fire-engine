@@ -1,7 +1,8 @@
-import { game, type ItemRecord } from '../../game'
-import type { DialogueEvents } from '../../game/conversation/dialogue/dialogue.events'
-import type { QuestEvents } from '../../game/quest/quest.events'
-import { EventBus } from './event-bus.model'
+import { pointer } from '../camera/lock/pointer-lock.store'
+import { EventBus } from '../lib/events/event-bus.model'
+import type { DialogueEvents } from './conversation/dialogue/dialogue.events'
+import type { ItemRecord } from './item/items.hooks'
+import type { QuestEvents } from './quest/quest.events'
 
 export type DefaultEventMap = {
 	character_interacted: { characterId: string }
@@ -11,7 +12,7 @@ export type DefaultEventMap = {
 	QuestEvents
 
 function isPointerLocked() {
-	return game.pointer.isLocked
+	return pointer.isLocked
 }
 
 export const eventBus = new EventBus<DefaultEventMap>({

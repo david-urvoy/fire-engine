@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 
 import { game, useGame } from '../../../game'
 import { dialogueStore } from '../../../game/conversation/dialogue/dialogue.store'
-import { eventBus } from '../../../lib'
+import { eventBus } from '../../../game/game.events'
 import type { Action } from './keymap'
 
 export function useKeyboardActions(): Partial<Record<Action, () => void>> {

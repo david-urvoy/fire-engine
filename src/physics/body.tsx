@@ -1,7 +1,8 @@
 import { RigidBody, type RigidBodyProps } from '@react-three/rapier'
 import { useEffect } from 'react'
 
-import { useEntity, useGameLoopSystem } from '../game'
+import { useEntity } from '../game/entity/entity.context'
+import { useGameLoopSystem } from '../game/system/game-loop.context'
 
 export type PhysicBodyProps = RigidBodyProps & {
 	position?: [number, number, number]

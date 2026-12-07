@@ -1,7 +1,7 @@
 import { button, useControls } from 'leva'
 import { useEffect } from 'react'
 
-import { eventBus } from '../../lib'
+import { eventBus } from '../game.events'
 import { Items } from './items.hooks'
 
 export function Inventory() {

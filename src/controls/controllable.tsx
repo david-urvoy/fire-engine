@@ -7,7 +7,7 @@ import { CameraTracking } from '../camera'
 import { useEntity } from '../game'
 import { usePlayer } from '../game/character/use-player'
 import { game } from '../game/game.store'
-import { gamepad } from './input/gamepad/gamepad'
+import { gamepad } from './input/gamepad/gamepad.store'
 import { useKeyboardMovement } from './input/keyboard/keyboard.store'
 
 function usePlayerDirection(): [Vector2, number] {

@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { game } from '../../game'
+import { game } from '../../game/game.store'
+import { useWindowFocus } from '../../lib/hooks/window-focus.hook'
 import { isDev } from '../../settings'
-import { useWindowFocus } from '../hooks/window-focus.hook'
 
 export function WindowVisibility() {
 	const isFocused = useWindowFocus()

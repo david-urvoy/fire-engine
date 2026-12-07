@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-import { eventBus } from '../../../lib'
 import { useCharacter } from '../../character/character.context'
+import { eventBus } from '../../game.events'
 import type { DialogueDefinition } from '../dsl/dialogue-definition.type'
 import { useDialogue } from './dialogue.context'
 import { createDialogue } from './dialogue.model'

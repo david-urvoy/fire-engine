@@ -1,4 +1,3 @@
-import type { DefaultEventMap } from './event-bus'
 import type {
 	EventDefinitions,
 	EventListener,
@@ -7,7 +6,7 @@ import type {
 	EventPayload,
 } from './event-bus.types'
 
-export class EventBus<T extends EventMap = DefaultEventMap> {
+export class EventBus<T extends EventMap> {
 	private listeners: Partial<EventListeners<T>> = {}
 
 	constructor(private readonly definitions: EventDefinitions<T> = {}) {}

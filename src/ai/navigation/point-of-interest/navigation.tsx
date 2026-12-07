@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Vector3 as YukaVector3 } from 'yuka'
 
-import { useEntity } from '../../../game'
+import { useEntity } from '../../../game/entity/entity.context'
 import { useNavigation } from '../navigation.context'
 import { useNavMesh } from '../navmesh.context'
 

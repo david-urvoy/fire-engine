@@ -1,18 +1,18 @@
 import { proxy } from 'valtio'
 
-import { game } from '../../game'
+import { pointer } from '../../camera/lock/pointer-lock.store'
 
 export const playerMenuStore = proxy({
 	isOpen: false,
 	open() {
 		playerMenuStore.isOpen = true
-		game.pointer.unlock()
+		pointer.unlock()
 	},
 	close() {
 		if (!playerMenuStore.isOpen) return
 
 		playerMenuStore.isOpen = false
-		game.pointer.lock()
+		pointer.lock()
 	},
 	toggle() {
 		if (playerMenuStore.isOpen) playerMenuStore.close()

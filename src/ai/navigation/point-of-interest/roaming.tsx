@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { useEntity } from '../../../game'
+import { useEntity } from '../../../game/entity/entity.context'
 import { useNavigation } from '../navigation.context'
 import { PointOfInterestNavigation } from './navigation'
 

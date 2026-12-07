@@ -1,10 +1,10 @@
 import type { ThreeElements } from '@react-three/fiber'
 
 import { Visual } from '../../3d/visual/visual'
-import { eventBus } from '../../lib'
 import { KinematicMotor } from '../../physics'
 import { PhysicBody, type PhysicBodyProps } from '../../physics/body'
 import { Entity, type EntityProps } from '../entity/entity'
+import { eventBus } from '../game.events'
 import { Items } from './items.hooks'
 
 export type ItemProps = EntityProps &

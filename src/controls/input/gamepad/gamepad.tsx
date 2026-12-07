@@ -1,12 +1,8 @@
-import { Vector2 } from 'three'
-import { proxy, useSnapshot } from 'valtio'
+import { useSnapshot } from 'valtio'
 
 import { ActionPad } from './action-pad'
+import { gamepad } from './gamepad.store'
 import { Joystick } from './joystick'
-
-export const gamepad = proxy({
-	direction: new Vector2(),
-})
 
 export function Gamepad() {
 	return (

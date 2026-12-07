@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
-import { useEntity, useGameLoopSystem } from '../../game'
+import { useEntity } from '../../game/entity/entity.context'
+import { useGameLoopSystem } from '../../game/system/game-loop.context'
 
 export function Gravity() {
 	const { entity } = useEntity()

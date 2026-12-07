@@ -1,5 +1,5 @@
-export * from './components/window-visibility'
 export * from './database/database'
-export * from './events/event-bus'
+export * from './events/event-bus.model'
+export type * from './events/event-bus.types'
 export * from './hooks'
 export * from './types'

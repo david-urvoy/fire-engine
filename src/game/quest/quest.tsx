@@ -1,8 +1,8 @@
 import { type PropsWithChildren, useEffect } from 'react'
 
-import { eventBus } from '../../lib'
 import { useDialogue } from '../conversation/dialogue/dialogue.context'
 import type { QuestDialogueDefinition } from '../conversation/dsl/dialogue-definition.type'
+import { eventBus } from '../game.events'
 
 interface QuestProps {
 	id: string

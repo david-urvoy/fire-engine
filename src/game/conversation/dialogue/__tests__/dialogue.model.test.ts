@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { eventBus } from '../../../../lib/events/event-bus'
+import { eventBus } from '../../../game.events'
 import type { DialogueDefinition } from '../../dsl/dialogue-definition.type'
 import { createDialogue } from '../dialogue.model'
 import { dialogueStore } from '../dialogue.store'

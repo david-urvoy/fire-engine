@@ -2,11 +2,11 @@ import { Shadow } from '@react-three/drei'
 import { CapsuleCollider } from '@react-three/rapier'
 
 import { Visual } from '../../3d/visual/visual'
-import { eventBus } from '../../lib'
 import { Gravity, KinematicMotor } from '../../physics'
 import { Obstacle } from '../entity/controls/obstacle'
 import { Entity, type EntityProps } from '../entity/entity'
-import { characterDimensions } from '../game.store'
+import { characterDimensions } from '../game.constants'
+import { eventBus } from '../game.events'
 import { CharacterProvider } from './character.context'
 import { Character as CharacterModel } from './character.model'
 

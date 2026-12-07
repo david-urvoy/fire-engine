@@ -1,7 +1,7 @@
 import { ref } from 'valtio'
 
-import { eventBus } from '../../../lib'
 import type { Character } from '../../character/character.types'
+import { eventBus } from '../../game.events'
 import type {
 	DialogueDefinition,
 	DialogueNode,

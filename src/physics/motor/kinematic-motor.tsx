@@ -1,6 +1,7 @@
 import { useState, type PropsWithChildren } from 'react'
 
-import { characterDimensions, useEntity } from '../../game'
+import { useEntity } from '../../game/entity/entity.context'
+import { characterDimensions } from '../../game/game.constants'
 import { PhysicBody, type PhysicBodyProps } from '../body'
 import { useCharacterController } from '../character-controller'
 import { useCharacterMovement } from './use-character-movement'
