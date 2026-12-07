@@ -1,13 +1,10 @@
 import { proxy } from 'valtio'
 
 import type { CharacterType } from '../../character'
-import type { Bark } from './bark'
 import type { BarkManager } from './bark.manager'
+import type { BarkState } from './bark.types'
 
-type ActiveBark = Bark<CharacterType<string>> & {
-	startedAt: number
-	duration: number
-}
+type ActiveBark = BarkState<CharacterType<string>>
 
 let manager: BarkManager | undefined
 
