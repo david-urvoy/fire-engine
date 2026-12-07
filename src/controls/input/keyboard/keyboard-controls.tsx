@@ -1,22 +1,23 @@
-import { type PropsWithChildren, useCallback, useEffect } from 'react'
+import { type PropsWithChildren, useCallback, useEffect, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { dialogueStore } from '../../../game/conversation/dialogue/dialogue.store'
 import { useKeyboardActions } from './keyboard-actions'
 import { keyboardKeys, resetKeyboardKeys } from './keyboard.store'
-import { KEYBOARD_CODE_TO_ACTION, type Keymap } from './keymap'
+import { Keymap, mapCodesToActions, type KeymapDefinition } from './keymap'
 
 export function KeyboardControls({
-	map: _keymap,
+	map = Keymap,
 	children,
-}: PropsWithChildren & { map: typeof Keymap }) {
+}: PropsWithChildren & { map?: KeymapDefinition }) {
 	const { active: activeDialogue } = useSnapshot(dialogueStore)
 	const isDialogueLocked = !!activeDialogue?.locked
 	const keyboardActions = useKeyboardActions()
+	const codeToAction = useMemo(() => mapCodesToActions(map), [map])
 
 	const toggleKey = useCallback(
 		(code: string, value: boolean) => {
-			const found = KEYBOARD_CODE_TO_ACTION[code]
+			const found = codeToAction[code]
 			if (!found) return
 
 			const { category, action: command } = found
@@ -29,7 +30,7 @@ export function KeyboardControls({
 			keyboardKeys[command] = value
 			if (value) keyboardActions[command]?.()
 		},
-		[keyboardActions],
+		[keyboardActions, codeToAction],
 	)
 
 	const downHandler = useCallback(

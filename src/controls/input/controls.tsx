@@ -3,12 +3,12 @@ import { useSnapshot } from 'valtio'
 import { game } from '../../game'
 import { Gamepad } from './gamepad/gamepad'
 import { KeyboardControls } from './keyboard/keyboard-controls'
-import { Keymap } from './keyboard/keymap'
+import type { KeymapDefinition } from './keyboard/keymap'
 
-export function Controls() {
+export function Controls({ keymap }: { keymap?: KeymapDefinition }) {
 	const {
 		responsive: { isMobile },
 	} = useSnapshot(game)
 
-	return isMobile ? <Gamepad /> : <KeyboardControls map={Keymap} />
+	return isMobile ? <Gamepad /> : <KeyboardControls map={keymap} />
 }

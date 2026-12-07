@@ -30,16 +30,20 @@ export const Keymap = {
 export type Category = keyof typeof Keymap
 export type Action = { [C in Category]: keyof (typeof Keymap)[C] }[Category]
 
-export const KEYBOARD_CODE_TO_ACTION = (() => {
-	const result: Record<string, { action: string; category: string }> = {}
+export type KeymapDefinition = {
+	readonly [C in Category]: { readonly [A in keyof (typeof Keymap)[C]]: readonly string[] }
+}
 
-	for (const [category, actions] of Object.entries(Keymap)) {
-		for (const [action, keys] of Object.entries(actions)) {
-			for (const code of keys) {
-				result[code] = { action, category }
-			}
-		}
-	}
+export type KeyBinding = { action: Action; category: Category }
 
-	return result as Record<string, { action: Action; category: Category }>
-})()
+export function mapCodesToActions(keymap: KeymapDefinition) {
+	return Object.fromEntries(
+		Object.entries(keymap).flatMap(([category, actions]) =>
+			Object.entries(actions).flatMap(([action, codes]) =>
+				codes.map((code) => [code, { action, category }]),
+			),
+		),
+	) as Record<string, KeyBinding>
+}
+
+export const KEYBOARD_CODE_TO_ACTION = mapCodesToActions(Keymap)
