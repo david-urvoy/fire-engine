@@ -17,7 +17,7 @@ export const game = proxy({
 	interface: interfaceStore,
 
 	get isPaused() {
-		return this.interface.pauseMenu.isActive
+		return this.interface.pauseMenu.isActive || !!this.interface.miniGame.active?.pauseGame
 	},
 	pause() {
 		game.interface.pauseMenu.pause()
@@ -26,8 +26,9 @@ export const game = proxy({
 		game.interface.pauseMenu.resume()
 	},
 
-	get uiMode(): 'gameplay' | 'pause' | 'playerMenu' | 'dialogue' | 'narrative' {
+	get uiMode(): 'gameplay' | 'pause' | 'miniGame' | 'playerMenu' | 'dialogue' | 'narrative' {
 		if (this.interface.pauseMenu.isActive) return 'pause'
+		if (this.interface.miniGame.active) return 'miniGame'
 		if (dialogueStore.active?.locked) return 'dialogue'
 		if (this.interface.playerMenu.isOpen) return 'playerMenu'
 		return 'gameplay'

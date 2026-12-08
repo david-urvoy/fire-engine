@@ -9,10 +9,13 @@ import { LAYERS } from '../../lib/enums/layers'
 
 export interface VisualProps extends GroupProps {
 	interactable?: boolean
+	/** Max distance between the controlled character and the clicked point. Defaults to `INTERACTION_MAX_DISTANCE`. */
+	interactionDistance?: number
 }
 
 export function Visual({
 	interactable = false,
+	interactionDistance,
 	children,
 	onClick,
 	...props
@@ -36,7 +39,11 @@ export function Visual({
 			ref={(current) => setRuntime({ object3D: current })}
 			{...props}
 			onClick={(e) => {
-				if (interactable && !entityManager.get(game.controlledCharacter)?.isInRange(e.point)) return
+				if (
+					interactable &&
+					!entityManager.get(game.controlledCharacter)?.isInRange(e.point, interactionDistance)
+				)
+					return
 
 				onClick?.(e)
 				e.stopPropagation()

@@ -6,7 +6,7 @@ import { useSnapshot } from 'valtio'
 import { game } from '../../game'
 
 export function PauseMenu() {
-	const { isPaused } = useSnapshot(game)
+	const { isActive: isPaused } = useSnapshot(game.interface.pauseMenu)
 
 	return (
 		<div

@@ -7,6 +7,7 @@ import { DialogueBox } from './dialogue/dialogue-box'
 import { CameraTypeIcon } from './hud/camera-type-icon'
 import { Reticle } from './hud/reticle'
 import { InfoPanel } from './info-panel/info-panel'
+import { MiniGameHost } from './mini-game/mini-game-host'
 import { PauseMenu } from './pause-menu/pause-menu'
 
 export function Interface({ children }: PropsWithChildren) {
@@ -24,6 +25,7 @@ export function Interface({ children }: PropsWithChildren) {
 				{`[ ${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)} ]`}
 			</span>
 			<PauseMenu />
+			<MiniGameHost />
 			<InfoPanel />
 			<Reticle />
 			<InteractableLabel />

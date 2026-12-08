@@ -10,7 +10,7 @@ import { usePointerLock } from '../lock/usePointerLock'
 function FirstPersonControls() {
 	const {
 		responsive: { isMobile },
-		isPaused,
+		interface: { pauseMenu, miniGame },
 	} = useSnapshot(game)
 	const { active: dialogue } = useSnapshot(dialogueStore)
 	const controlsRef = usePointerLock()
@@ -30,7 +30,13 @@ function FirstPersonControls() {
 				entity.runtime.rigidBody?.wakeUp()
 			}}
 			pointerSpeed={POINTER_SPEED}
-			selector={isPaused ? '#resume' : dialogue?.awaitingChoice ? '#none' : 'canvas'}
+			selector={
+				pauseMenu.isActive
+					? '#resume'
+					: miniGame.active || dialogue?.awaitingChoice
+						? '#none'
+						: 'canvas'
+			}
 		/>
 	)
 }

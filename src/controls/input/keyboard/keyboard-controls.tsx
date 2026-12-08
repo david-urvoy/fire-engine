@@ -2,6 +2,7 @@ import { type PropsWithChildren, useCallback, useEffect, useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { dialogueStore } from '../../../game/conversation/dialogue/dialogue.store'
+import { miniGameStore } from '../../../ui/mini-game/mini-game.store'
 import { useKeyboardActions } from './keyboard-actions'
 import { keyboardKeys, resetKeyboardKeys } from './keyboard.store'
 import { Keymap, mapCodesToActions, type KeymapDefinition } from './keymap'
@@ -12,6 +13,8 @@ export function KeyboardControls({
 }: PropsWithChildren & { map?: KeymapDefinition }) {
 	const { active: activeDialogue } = useSnapshot(dialogueStore)
 	const isDialogueLocked = !!activeDialogue?.locked
+	const { active: activeMiniGame } = useSnapshot(miniGameStore)
+	const isMiniGameActive = !!activeMiniGame
 	const keyboardActions = useKeyboardActions()
 	const codeToAction = useMemo(() => mapCodesToActions(map), [map])
 
@@ -21,6 +24,11 @@ export function KeyboardControls({
 			if (!found) return
 
 			const { category, action: command } = found
+
+			if (miniGameStore.active) {
+				if (value && command === 'pause') keyboardActions[command]?.()
+				return
+			}
 
 			if (dialogueStore.active?.locked) {
 				if (value && category === 'dialogue') keyboardActions[command]?.()
@@ -72,9 +80,9 @@ export function KeyboardControls({
 	}, [downHandler, upHandler])
 
 	useEffect(() => {
-		if (!isDialogueLocked) return
+		if (!isDialogueLocked && !isMiniGameActive) return
 		resetKeyboardKeys()
-	}, [isDialogueLocked])
+	}, [isDialogueLocked, isMiniGameActive])
 
 	return children
 }
