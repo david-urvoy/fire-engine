@@ -5,18 +5,18 @@ export interface DialogueLine<Id extends string> {
 	text: string
 }
 
-export interface DialogueOption {
+export interface DialogueOption<NodeId extends string = string> {
 	label: string
-	nextNodeId: string
+	nextNodeId: NodeId
 }
 
-export interface DialogueNode<Id extends string> {
+export interface DialogueNode<Id extends string, NodeId extends string = string> {
 	lines: DialogueLine<Id>[]
 	choice?: {
-		options: DialogueOption[]
+		options: DialogueOption<NodeId>[]
 		type?: 'fixed' | 'extensible'
 	}
-	nextNodeId?: string
+	nextNodeId?: NodeId
 }
 
 export interface DialogueParticipant<Id extends string> {
@@ -24,19 +24,23 @@ export interface DialogueParticipant<Id extends string> {
 	required?: boolean
 }
 
-export type DialogueDefinition<P extends string, Id extends string = string> = {
+export type DialogueDefinition<
+	P extends string,
+	Id extends string = string,
+	NodeId extends string = string,
+> = {
 	id: Id
 	participants: readonly DialogueParticipant<P>[]
 } & ({
-	entryNodeId: string
-	nodes: Record<string, DialogueNode<P>>
+	entryNodeId: NodeId
+	nodes: Record<NodeId, DialogueNode<P, NodeId>>
 } & (
 	| {
 			isNpcOnly: true
 			locked?: never
 	  }
 	| {
-			isNpcOnly: boolean
+			isNpcOnly: false
 			locked?: boolean
 	  }
 ))
@@ -48,10 +52,7 @@ export function isDialogueDefinition<P extends string, Id extends string = strin
 }
 
 export interface QuestDialogueDefinition<P extends string> {
-	option: {
-		speakerId: P
-		label: string
-		nextNodeId: string
-	}
+	dialogueId: string
+	option: DialogueOption
 	nodes: Record<string, DialogueNode<P>>
 }

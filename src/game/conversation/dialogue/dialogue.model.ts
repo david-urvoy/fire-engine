@@ -1,6 +1,5 @@
 import { ref } from 'valtio'
 
-import type { Character } from '../../character/character.types'
 import { eventBus } from '../../game.events'
 import type {
 	DialogueDefinition,
@@ -11,6 +10,13 @@ import type {
 } from '../dsl/dialogue-definition.type'
 import { dialogueStore } from './dialogue.store'
 
+export function questExtensionsFor(
+	dialogueId: string,
+	extensions: Iterable<QuestDialogueDefinition<string>>,
+): QuestDialogueDefinition<string>[] {
+	return Array.from(extensions).filter((extension) => extension.dialogueId === dialogueId)
+}
+
 export abstract class AbstractDialogue {
 	id: string
 	protected nodes: Record<string, DialogueNode<string>>
@@ -20,11 +26,11 @@ export abstract class AbstractDialogue {
 	timer: { value: number }
 	protected currentLineIndex: number
 	protected participants: readonly DialogueParticipant<string>[]
-	protected extensions: QuestDialogueDefinition<string>[] = []
+	protected extensions: readonly QuestDialogueDefinition<string>[] = []
 
 	protected constructor(
-		dialogue: DialogueDefinition<Character<string>['id']>,
-		extensions: QuestDialogueDefinition<string>[] = [],
+		dialogue: DialogueDefinition<string>,
+		extensions: readonly QuestDialogueDefinition<string>[] = [],
 	) {
 		this.id = dialogue.id
 		this.startedAt = Temporal.Now.instant().epochMilliseconds
@@ -36,12 +42,15 @@ export abstract class AbstractDialogue {
 		this.participants = dialogue.participants
 		this.extensions = extensions
 
-		this.nodes = {
-			...dialogue.nodes,
-			...extensions.reduce((acc, { nodes }) => ({ ...acc, ...nodes }), {}),
-		}
+		this.nodes = extensions.reduce<Record<string, DialogueNode<string>>>(
+			(acc, extension) => ({ ...acc, ...extension.nodes }),
+			dialogue.nodes,
+		)
+	}
 
+	start(): this {
 		eventBus.emit('dialogue_started', { dialogueId: this.id })
+		return this
 	}
 
 	private nextLine() {
@@ -111,27 +120,21 @@ export abstract class AbstractDialogue {
 
 	get node() {
 		const node = this.nodes[this.currentNodeId]
-		if (!node) return undefined
+		if (node?.choice?.type !== 'extensible') return node
 
-		if (!node.choice?.type || node.choice.type === 'extensible') {
-			return {
-				...node,
-				choice: node.choice
-					? {
-							...node.choice,
-							options: [
-								...node.choice.options,
-								...this.extensions.map(({ option }) => ({
-									label: option.label,
-									nextNodeId: option.nextNodeId,
-								})),
-							],
-						}
-					: node.choice,
-			}
+		return {
+			...node,
+			choice: {
+				...node.choice,
+				options: [
+					...node.choice.options,
+					...this.extensions.map(({ option }) => ({
+						label: option.label,
+						nextNodeId: option.nextNodeId,
+					})),
+				],
+			},
 		}
-
-		return node
 	}
 
 	get line() {
@@ -144,7 +147,7 @@ export abstract class AbstractDialogue {
 }
 
 export class NpcDialogue extends AbstractDialogue {
-	public constructor(dialogue: DialogueDefinition<Character<string>['id']>) {
+	public constructor(dialogue: DialogueDefinition<string>) {
 		super(dialogue)
 	}
 
@@ -161,13 +164,13 @@ export class PlayerDialogue extends AbstractDialogue {
 	locked = true
 
 	public constructor(
-		dialogue: DialogueDefinition<Character<string>['id']>,
-		extensions: QuestDialogueDefinition<string>[],
+		dialogue: DialogueDefinition<string>,
+		extensions: readonly QuestDialogueDefinition<string>[],
 		{ locked = true }: { locked?: boolean },
 	) {
 		super(dialogue, extensions)
-		dialogueStore.active = this
 		this.locked = locked
+		dialogueStore.active = this
 	}
 
 	override end() {
@@ -177,7 +180,7 @@ export class PlayerDialogue extends AbstractDialogue {
 }
 
 export function createDialogue(
-	dialogue: DialogueDefinition<Character<string>['id']>,
+	dialogue: DialogueDefinition<string>,
 	...extensions: QuestDialogueDefinition<string>[]
 ): AbstractDialogue {
 	if (dialogue.isNpcOnly) {
@@ -186,11 +189,11 @@ export function createDialogue(
 
 		const npcDialogue = new NpcDialogue(dialogue)
 		dialogueStore.all.push(npcDialogue)
-		return npcDialogue
+		return npcDialogue.start()
 	}
 
 	if (dialogueStore.active?.locked) return dialogueStore.active
 
 	dialogueStore.active?.end()
-	return new PlayerDialogue(dialogue, extensions, { locked: dialogue.locked })
+	return new PlayerDialogue(dialogue, extensions, { locked: dialogue.locked }).start()
 }

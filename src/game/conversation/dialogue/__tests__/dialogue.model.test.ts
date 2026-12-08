@@ -1,10 +1,49 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { eventBus } from '../../../game.events'
-import type { DialogueDefinition } from '../../dsl/dialogue-definition.type'
-import { createDialogue } from '../dialogue.model'
+import type {
+	DialogueDefinition,
+	QuestDialogueDefinition,
+} from '../../dsl/dialogue-definition.type'
+import { questDialogue } from '../../dsl/dialogue.dsl'
+import { createDialogue, questExtensionsFor } from '../dialogue.model'
 import { dialogueStore } from '../dialogue.store'
 import { DialogueSystem } from '../dialogue.system'
+
+function greeting(
+	choiceType?: 'fixed' | 'extensible',
+): DialogueDefinition<'mother', 'greeting', 'greet' | 'bye'> {
+	const options = [{ label: 'Hi mom', nextNodeId: 'bye' as const }]
+	return {
+		id: 'greeting',
+		participants: [{ id: 'mother' }],
+		entryNodeId: 'greet',
+		nodes: {
+			greet: {
+				lines: [{ speakerId: 'mother', text: 'Hi' }],
+				choice: choiceType ? { type: choiceType, options } : { options },
+			},
+			bye: { lines: [{ speakerId: 'mother', text: 'Bye' }] },
+		},
+		isNpcOnly: false,
+	}
+}
+
+const motherQuest = questDialogue(
+	greeting(),
+	{ label: 'Start quest', nextNodeId: 'quest' },
+	{ quest: { lines: [{ speakerId: 'mother', text: 'Go' }], nextNodeId: 'bye' } },
+)
+
+const sisterQuest: QuestDialogueDefinition<string> = {
+	dialogueId: 'sister_greeting',
+	option: { label: 'Sister quest', nextNodeId: 'sister_quest' },
+	nodes: { sister_quest: { lines: [{ speakerId: 'sister', text: 'Hey' }] } },
+}
+
+function optionLabels() {
+	return dialogueStore.active?.choice?.options.map(({ label }) => label)
+}
 
 function definition(
 	id: string,
@@ -85,5 +124,69 @@ describe('DialogueSystem', () => {
 		expect(ended.ids()).toEqual(['first', 'second'])
 		expect(dialogueStore.all).toHaveLength(0)
 		ended.unsubscribe()
+	})
+})
+
+describe('questExtensionsFor', () => {
+	it('should keep only the quest extensions of the given dialogue', () => {
+		expect(questExtensionsFor('greeting', new Set([motherQuest, sisterQuest]))).toEqual([
+			motherQuest,
+		])
+	})
+})
+
+describe('quest extensions', () => {
+	it('should add quest options to extensible choices', () => {
+		createDialogue(greeting('extensible'), motherQuest)
+
+		expect(optionLabels()).toEqual(['Hi mom', 'Start quest'])
+	})
+
+	it('should not add quest options to fixed choices', () => {
+		createDialogue(greeting('fixed'), motherQuest)
+
+		expect(optionLabels()).toEqual(['Hi mom'])
+	})
+
+	it('should not add quest options to choices without a type', () => {
+		createDialogue(greeting(), motherQuest)
+
+		expect(optionLabels()).toEqual(['Hi mom'])
+	})
+
+	it('should let quest nodes link back to the dialogue nodes', () => {
+		createDialogue(greeting('extensible'), motherQuest)
+
+		dialogueStore.active?.choose({ label: 'Start quest', nextNodeId: 'quest' })
+		expect(dialogueStore.active?.line?.text).toBe('Go')
+
+		dialogueStore.active?.next()
+		expect(dialogueStore.active?.line?.text).toBe('Bye')
+	})
+})
+
+describe('dialogue_started', () => {
+	it('should be emitted once the player dialogue is active and configured', () => {
+		const states: { id?: string; locked?: boolean }[] = []
+		const unsubscribe = eventBus.on('dialogue_started', () => {
+			states.push({ id: dialogueStore.active?.id, locked: dialogueStore.active?.locked })
+		})
+
+		createDialogue(definition('first'))
+
+		expect(states).toEqual([{ id: 'first', locked: false }])
+		unsubscribe()
+	})
+
+	it('should be emitted once the npc dialogue is registered', () => {
+		const registered: string[][] = []
+		const unsubscribe = eventBus.on('dialogue_started', () => {
+			registered.push(dialogueStore.all.map(({ id }) => id))
+		})
+
+		createDialogue(definition('ambient', { isNpcOnly: true }))
+
+		expect(registered).toEqual([['ambient']])
+		unsubscribe()
 	})
 })
