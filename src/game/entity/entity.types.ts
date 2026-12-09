@@ -9,6 +9,7 @@ export interface PhysicState {
 
 export interface EntityRuntime {
 	rigidBody?: RapierRigidBody | null
+	/** The `Entity` root group, carrying the entity position. */
 	object3D?: Object3D | null
 	animations?: Animations | null
 }

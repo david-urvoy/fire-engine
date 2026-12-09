@@ -1,5 +1,5 @@
-import { useEffect, type PropsWithChildren } from 'react'
-import { Mesh } from 'three'
+import { useEffect, useRef, type PropsWithChildren } from 'react'
+import { Mesh, type Group } from 'three'
 
 import { useEntity } from '../../game/entity/entity.context'
 import { useGame } from '../../game/game.context'
@@ -21,22 +21,18 @@ export function Visual({
 	...props
 }: PropsWithChildren<VisualProps>) {
 	const { entityManager } = useGame()
-	const { id, entity, setRuntime } = useEntity()
+	const { id } = useEntity()
+	const group = useRef<Group>(null)
 
 	useEffect(() => {
-		const object3D = entity.runtime.object3D
-		object3D?.traverse((child) => {
+		group.current?.traverse((child) => {
 			child.userData.entityId = id
 		})
-
-		return () => {
-			entity.runtime.object3D = undefined
-		}
-	}, [id, entity])
+	}, [id])
 
 	return (
 		<group
-			ref={(current) => setRuntime({ object3D: current })}
+			ref={group}
 			{...props}
 			onClick={(e) => {
 				if (
