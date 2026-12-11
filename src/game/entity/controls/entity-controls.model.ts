@@ -1,6 +1,7 @@
 import { Vector3, type Vector3Like } from 'three'
 import { proxy, ref } from 'valtio'
 
+import { dampingFactor } from '../../../lib/math/damping'
 import type { MovingBody, PlanarVector } from '../../../lib/types/3d.types'
 import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
@@ -74,7 +75,7 @@ export class EntityControls {
 			{ x: (dx / distance) * speed, z: (dz / distance) * speed },
 			obstacles,
 		)
-		const smoothing = 1 - Math.exp(-MOVEMENT_SMOOTHING * delta)
+		const smoothing = dampingFactor(MOVEMENT_SMOOTHING, delta)
 
 		velocity.x += (desired.x - velocity.x) * smoothing
 		velocity.z += (desired.z - velocity.z) * smoothing

@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Vector3Like } from 'three'
 
+import type { Vec3 } from '../../lib/types/3d.types'
 import { INTERACTION_MAX_DISTANCE, UP } from '../game.constants'
 import type { EntityRuntime, PhysicState } from './entity.types'
 
@@ -11,6 +12,8 @@ export class Entity {
 	physic?: PhysicState
 	readonly runtime: EntityRuntime
 	pendingTeleport?: Vector3
+
+	private _isEnabled = true
 
 	private readonly initialPosition: Vector3
 	private readonly _position = new Vector3()
@@ -41,10 +44,45 @@ export class Entity {
 		return this._position.copy(this.initialPosition)
 	}
 
+	/** Converts a position local to the entity into world coordinates. */
+	localToWorld(local: Vec3, target = new Vector3()): Vector3 {
+		target.set(...local)
+		const { object3D } = this.runtime
+
+		if (!object3D) return target.add(this.initialPosition)
+
+		object3D.updateWorldMatrix(true, false)
+		return object3D.localToWorld(target)
+	}
+
 	setRuntime({ object3D, rigidBody, animations }: EntityRuntime) {
 		if (object3D !== undefined) this.runtime.object3D = object3D
 		if (rigidBody !== undefined) this.runtime.rigidBody = rigidBody
 		if (animations !== undefined) this.runtime.animations = animations
+	}
+
+	get isEnabled() {
+		return this._isEnabled
+	}
+
+	/** Takes the entity out of the world: not simulated, not rendered, not an obstacle. */
+	disable() {
+		if (!this._isEnabled) return this
+
+		this._isEnabled = false
+		this.velocity.set(0, 0, 0)
+		this.runtime.rigidBody?.setEnabled(false)
+		if (this.runtime.object3D) this.runtime.object3D.visible = false
+		return this
+	}
+
+	enable() {
+		if (this._isEnabled) return this
+
+		this._isEnabled = true
+		this.runtime.rigidBody?.setEnabled(true)
+		if (this.runtime.object3D) this.runtime.object3D.visible = true
+		return this
 	}
 
 	teleportTo(target?: Vector3) {

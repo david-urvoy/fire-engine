@@ -1,6 +1,6 @@
 import type { RapierRigidBody } from '@react-three/rapier'
 import { Object3D, Vector3 } from 'three'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EntityControls } from '../controls/entity-controls.model'
 import { Entity } from '../entity.model'
@@ -57,11 +57,43 @@ describe('Entity', () => {
 		expect(entity.position).toEqual(new Vector3(3, 4, 5))
 	})
 
+	it('should convert local positions to world coordinates', () => {
+		const entity = createEntity([1, 0, 0])
+		expect(entity.localToWorld([0, 1, 0])).toEqual(new Vector3(1, 1, 0))
+
+		const parent = new Object3D()
+		parent.position.set(0, 0, 10)
+		const object3D = new Object3D()
+		object3D.position.set(2, 0, 0)
+		parent.add(object3D)
+		entity.runtime.object3D = object3D
+		expect(entity.localToWorld([0, 1, 0])).toEqual(new Vector3(2, 1, 10))
+	})
+
 	it('should ignore a removed rigid body', () => {
 		const entity = createEntity([1, 0, 0])
 		entity.runtime.rigidBody = fakeRigidBody({ x: 3, y: 4, z: 5 }, false)
 
 		expect(entity.position).toEqual(new Vector3(1, 0, 0))
+	})
+
+	it('should leave and rejoin the world when disabled then enabled', () => {
+		const entity = createEntity()
+		const setEnabled = vi.fn()
+		entity.runtime.rigidBody = { setEnabled } as unknown as RapierRigidBody
+		entity.runtime.object3D = new Object3D()
+		entity.velocity.set(1, 2, 3)
+
+		entity.disable()
+		expect(entity.isEnabled).toBe(false)
+		expect(entity.velocity.length()).toBe(0)
+		expect(setEnabled).toHaveBeenLastCalledWith(false)
+		expect(entity.runtime.object3D.visible).toBe(false)
+
+		entity.enable()
+		expect(entity.isEnabled).toBe(true)
+		expect(setEnabled).toHaveBeenLastCalledWith(true)
+		expect(entity.runtime.object3D.visible).toBe(true)
 	})
 
 	it('should compute range from its position', () => {

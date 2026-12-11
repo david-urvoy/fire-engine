@@ -31,5 +31,8 @@ export function useKeyboardActions(): Partial<Record<Action, () => void>> {
 			eventBus.emit('reset_quests')
 		},
 		gameMenu: game.interface.playerMenu.toggle,
+		interact: () => {
+			if (game.hiding.spot) game.hiding.leave()
+		},
 	}
 }

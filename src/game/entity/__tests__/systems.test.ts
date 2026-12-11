@@ -82,6 +82,29 @@ describe('ControlSystem obstacles', () => {
 		expect(avoiding).not.toBe(0)
 		expect(entity.velocity.x).toBe(0)
 	})
+
+	it('should ignore disabled obstacles and not steer disabled entities', () => {
+		const entity = createEntity()
+		const obstacle = new Entity({
+			id: 'obstacle',
+			initialPosition: [0, 0, -1],
+			runtime: { rigidBody: null, object3D: null, animations: null },
+		}).disable()
+		const controls = new EntityControls(entity).follow([new Vector3(0, 0, -5)], 1, {
+			avoidObstacles: true,
+		})
+		new PhysicSystem().register({ entity })
+		const system = new ControlSystem()
+		system.register(controls)
+		system.addObstacle(obstacle)
+
+		system.step(DELTA)
+		expect(entity.velocity.x).toBe(0)
+
+		entity.disable()
+		system.step(DELTA)
+		expect(entity.getSpeed()).toBe(0)
+	})
 })
 
 describe('PhysicSystem', () => {
@@ -120,6 +143,19 @@ describe('PhysicSystem', () => {
 		expect(move).toHaveBeenCalledOnce()
 	})
 
+	it('should not move a disabled entity', () => {
+		const entity = createEntity()
+		const move = vi.fn()
+		const system = new PhysicSystem()
+		system.register({ entity, move })
+		entity.disable()
+		entity.velocity.set(1, 0, 0)
+
+		system.step(DELTA)
+
+		expect(move).not.toHaveBeenCalled()
+	})
+
 	it('should pass delta to move without altering velocity', () => {
 		const entity = createEntity()
 		entity.velocity.set(60, 0, 0)
@@ -149,6 +185,15 @@ describe('GravitySystem', () => {
 		for (let i = 0; i < fps; i++) gravity.step(1 / fps)
 
 		expect(entity.velocity.y).toBeCloseTo(-9.81, 5)
+	})
+
+	it('should not pull a disabled entity', () => {
+		const { entity, gravity } = fallingEntity()
+		entity.disable()
+
+		gravity.step(DELTA)
+
+		expect(entity.velocity.y).toBe(0)
 	})
 
 	it('should stop falling once grounded', () => {

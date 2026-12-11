@@ -10,6 +10,7 @@ export class PhysicSystem {
 
 	step(delta: number) {
 		this.entries.forEach(({ entity, move }) => {
+			if (!entity.isEnabled) return
 			if (entity.getSpeed() === 0 && !entity.pendingTeleport) return
 			move?.(delta)
 		})

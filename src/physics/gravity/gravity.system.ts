@@ -6,7 +6,7 @@ export class GravitySystem {
 
 	step(delta: number) {
 		this.entities.forEach((entity) => {
-			if (!entity.physic) return
+			if (!entity.physic || !entity.isEnabled) return
 
 			const { velocity } = entity
 

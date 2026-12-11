@@ -6,6 +6,7 @@ export * from './conversation'
 export * from './quest'
 
 export * from './item'
+export * from './hiding'
 
 export * from './game.context'
 export * from './game.provider'

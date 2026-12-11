@@ -1,13 +1,20 @@
 import { useFrame } from '@react-three/fiber'
+import { Vector3 } from 'three'
 
 import { characterDimensions, game, UP, useEntity } from '../../game'
+import { constrainHidingOrientation, useHidingCameraPosition } from './use-hiding-camera'
+
+const eye = new Vector3()
 
 function CameraPosition() {
 	const { entity } = useEntity()
+	const placeCamera = useHidingCameraPosition()
 
-	useFrame(({ camera }) => {
-		camera.position.copy(entity.position)
-		camera.position.y += characterDimensions.height * 0.9
+	useFrame(({ camera }, delta) => {
+		eye.copy(entity.position)
+		eye.y += characterDimensions.height * 0.9
+
+		placeCamera(camera, eye, delta)
 	})
 
 	return <></>
@@ -16,7 +23,9 @@ function CameraPosition() {
 function CameraOrientation() {
 	const { entity } = useEntity()
 
-	useFrame(() => {
+	useFrame(({ camera }, delta) => {
+		if (constrainHidingOrientation(camera, delta)) return
+
 		const controls = game.pointer.ref.current
 		if (!controls) return
 

@@ -6,10 +6,11 @@ export class ControlSystem {
 	private obstacles = new Set<Entity>()
 
 	step(delta: number) {
-		const obstacles = Array.from(this.obstacles)
+		const obstacles = Array.from(this.obstacles).filter((entity) => entity.isEnabled)
 
 		this.controls.forEach((controls) => {
-			if (controls.entity.physic) controls.step(delta, obstacles)
+			const { entity } = controls
+			if (entity.physic && entity.isEnabled) controls.step(delta, obstacles)
 		})
 	}
 

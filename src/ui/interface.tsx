@@ -29,6 +29,7 @@ export function Interface({ children }: PropsWithChildren) {
 			<InfoPanel />
 			<Reticle />
 			<InteractableLabel />
+			<HidingHint />
 			<DialogueBox />
 			<DebugUI />
 			<CameraTypeIcon />
@@ -45,6 +46,24 @@ function DebugUI() {
 	return (
 		<div className="absolute bottom-0 whitespace-pre-wrap text-amber-300 text-shadow-[-2px_-2px_0_black,2px_-2px_0_black,-2px_2px_0_black,2px_2px_0_black]">
 			{debug.enabled && JSON.stringify(debug.value, null, 2)}
+		</div>
+	)
+}
+
+function HidingHint() {
+	const { spot } = useSnapshot(game.hiding)
+
+	return (
+		<div
+			className={clsx(
+				'absolute select-none',
+				'bottom-24 left-1/2 -translate-x-1/2',
+				'rounded-lg bg-black/40 px-6 py-2 text-center',
+				'font-bebas text-3xl text-white backdrop-blur-sm transition-opacity duration-200',
+				spot ? 'opacity-100' : 'opacity-0',
+			)}
+		>
+			E — Leave
 		</div>
 	)
 }

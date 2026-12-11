@@ -6,3 +6,5 @@ export type MovingBody = {
 	readonly position: PlanarVector
 	readonly velocity: PlanarVector
 }
+
+export type Vec3 = [number, number, number]

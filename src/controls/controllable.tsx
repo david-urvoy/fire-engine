@@ -6,6 +6,7 @@ import { useSnapshot } from 'valtio'
 import { CameraTracking } from '../camera'
 import { useEntity } from '../game'
 import { usePlayer } from '../game/character/use-player'
+import { HidingController } from '../game/hiding/hiding-controller'
 import { game } from '../game/game.store'
 import { gamepad } from './input/gamepad/gamepad.store'
 import { useKeyboardMovement } from './input/keyboard/keyboard.store'
@@ -44,7 +45,12 @@ function Controllable() {
 		game.controlledCharacter = id
 	}, [id])
 
-	return <CameraTracking />
+	return (
+		<>
+			<CameraTracking />
+			<HidingController />
+		</>
+	)
 }
 
 function ControllableWrapper() {

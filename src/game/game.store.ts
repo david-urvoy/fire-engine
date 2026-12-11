@@ -10,6 +10,7 @@ import { narrativeStore } from '../ui/narrative/narrative.store'
 import { tweaksStore } from '../ui/tweaks/tweaks.store'
 import { dialogueStore } from './conversation/dialogue/dialogue.store'
 import { debugStore } from './debug/debug.store'
+import { hidingStore } from './hiding/hiding.store'
 
 export * from './game.constants'
 
@@ -26,11 +27,19 @@ export const game = proxy({
 		game.interface.pauseMenu.resume()
 	},
 
-	get uiMode(): 'gameplay' | 'pause' | 'miniGame' | 'playerMenu' | 'dialogue' | 'narrative' {
+	get uiMode():
+		| 'gameplay'
+		| 'pause'
+		| 'miniGame'
+		| 'playerMenu'
+		| 'dialogue'
+		| 'narrative'
+		| 'hiding' {
 		if (this.interface.pauseMenu.isActive) return 'pause'
 		if (this.interface.miniGame.active) return 'miniGame'
 		if (dialogueStore.active?.locked) return 'dialogue'
 		if (this.interface.playerMenu.isOpen) return 'playerMenu'
+		if (this.hiding.spot) return 'hiding'
 		return 'gameplay'
 	},
 
@@ -39,6 +48,7 @@ export const game = proxy({
 	interactable,
 	controlledCharacter: '',
 	dialogue: dialogueStore,
+	hiding: hidingStore,
 	narrative: narrativeStore,
 
 	audio: audioStore,

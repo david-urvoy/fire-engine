@@ -8,6 +8,7 @@ export const Keymap = {
 	},
 	action: {
 		clearInventory: ['KeyX'],
+		interact: ['KeyE'],
 	},
 	dialogue: {
 		nextDialogue: ['Space'],

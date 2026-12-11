@@ -31,7 +31,9 @@ export function useReticleInteraction() {
 	useFrame(({ scene }) => {
 		raycaster.setFromCamera(CENTER, camera)
 
-		const hit = raycaster.intersectObject(scene, true)[0]?.object ?? null
+		const hit = game.hiding.spot
+			? null
+			: (raycaster.intersectObject(scene, true)[0]?.object ?? null)
 
 		if (hit === lastHit.current) return
 
