@@ -1,0 +1,35 @@
+import { useGLTF } from '@react-three/drei'
+import { CuboidCollider } from '@react-three/rapier'
+import type { Mesh } from 'three'
+
+import filepath from '{{modelsAlias}}/{{file}}.glb?url'
+
+import { use{{interior}}Material } from '../{{interiorFile}}.material'
+import type { RoomProps } from '../{{interiorFile}}.types'
+
+export type {{component}}PointsOfInterest = never
+
+type GLTFResult = {
+	nodes: {
+		{{nodeTypes}}
+	}
+}
+
+{{#ceiling}}export function {{component}}({ ceiling = false, ...props }: RoomProps) {
+{{^ceiling}}export function {{component}}(props: RoomProps) {
+	const { nodes } = useGLTF(filepath) as unknown as GLTFResult
+{{#glass}}	const { material, glass } = use{{interior}}Material()
+{{^glass}}	const { material } = use{{interior}}Material()
+
+	return (
+		<group {...props} dispose={null}>
+			{{colliders}}
+
+			<mesh castShadow receiveShadow geometry={nodes.{{component}}.geometry} material={material} />
+{{#glass}}			<mesh geometry={nodes.{{component}}Glass.geometry} material={glass} />
+{{#ceiling}}			<mesh geometry={nodes.{{component}}Ceiling.geometry} material={material} visible={ceiling} />
+		</group>
+	)
+}
+
+useGLTF.preload(filepath)

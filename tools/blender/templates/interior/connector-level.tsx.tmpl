@@ -1,0 +1,20 @@
+type {{level}}GLTFResult = {
+	nodes: {
+		{{nodeTypes}}
+	}
+}
+
+function {{level}}(props: ThreeElements['group']) {
+	const { nodes } = useGLTF({{variable}}) as unknown as {{level}}GLTFResult
+{{#glass}}	const { material, glass } = use{{interior}}Material()
+{{^glass}}	const { material } = use{{interior}}Material()
+
+	return (
+		<group {...props} dispose={null}>
+			{{colliders}}
+
+			<mesh castShadow receiveShadow geometry={nodes.{{node}}.geometry} material={material} />
+{{#glass}}			<mesh geometry={nodes.{{node}}Glass.geometry} material={glass} />
+		</group>
+	)
+}
