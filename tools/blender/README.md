@@ -1,48 +1,48 @@
-# Outils Blender de fire-engine
+# fire-engine Blender tools
 
-Ce dossier contient le pipeline qui va des modèles Blender à un jeu React Three Fiber :
+This folder holds the pipeline from Blender models to a React Three Fiber game:
 
-- une librairie d'assets partagée entre les jeux ;
-- un projet Blender par jeu ;
-- des `.glb` fusionnés (un draw call par matériau) ;
-- des colliders Rapier ;
-- des navmeshes compatibles Yuka ;
-- le code d'import TSX généré.
+- an asset library shared between games;
+- one Blender project per game;
+- merged `.glb` files (one draw call per material);
+- Rapier colliders;
+- Yuka-compatible navmeshes;
+- generated TSX import code.
 
-Ce dossier est de l'outillage. Il s'exécute dans Blender, avec ou sans interface (`bpy`). Il n'est ni importé par le runtime ni publié avec le paquet.
+This folder is tooling. It runs inside Blender, with or without UI (`bpy`). It is neither imported by the runtime nor published with the package.
 
-Le moteur ne connaît aucun jeu. Chaque jeu fournit un dossier `scripts/blender/` qui contient :
+The engine knows no game. Each game provides a `scripts/blender/` folder containing:
 
-- `pipeline.json`, avec les chemins de la librairie, du projet et du jeu ;
-- les scripts de son contenu (export, navmesh…) avec les règles propres à son kit de modélisation.
+- `pipeline.json`, with the paths of the library, the project and the game;
+- the scripts for its content (export, navmesh…) with the rules specific to its modeling kit.
 
-## Organisation des fichiers Blender
+## Blender file layout
 
 ```
 assets/
-  modeling/                          fichiers de référence
-    library/                         ← seule racine de la librairie d'assets de Blender
-      blender_assets.cats.txt        catalogues (l'arborescence de l'Asset Browser)
-      assets-kit.blend               assets partagés entre les jeux (scène Assets)
+  modeling/                          reference files
+    library/                         ← Blender's single asset library root
+      blender_assets.cats.txt        catalogs (the Asset Browser tree)
+      assets-kit.blend               assets shared between games (scene Assets)
       textures/                      palette.png, screens.png -> atlas.png, atlas-emissive.png
-    projects/<jeu>/<jeu>.blend       projet d'un jeu : salles, plans, brouillons
-  modeling-wip/                      copies de travail (même structure que modeling/)
+    projects/<game>/<game>.blend     a game's project: rooms, plans, drafts
+  modeling-wip/                      working copies (same structure as modeling/)
 ```
 
-- **Librairie** :
-  - les assets ne sont rangés que dans `assets-kit.blend`, organisés par catalogues ;
-  - ses matériaux utilisent l'atlas de `textures/` ;
-  - on peut la découper plus tard en plusieurs fichiers dans `library/` sans rien changer pour les projets.
-- **Projet** :
-  - il **lie** les maillages et matériaux des assets depuis la librairie, par un chemin relatif ;
-  - les objets placés dans les salles sont locaux, mais leurs données viennent de la librairie : modifier un asset dans la librairie met à jour tous les projets ;
-  - un asset absent du projet est lié à la demande par les outils de placement.
-- **Copies de travail** :
-  - les modifications se font dans `modeling-wip/`, jamais directement dans `modeling/` ;
-  - `modeling-wip/` est à la même profondeur que `modeling/`, donc les chemins relatifs (lien vers la librairie, textures) fonctionnent à l'identique ;
-  - une copie ne remplace l'original qu'à la demande explicite de l'utilisateur. On vérifie d'abord que l'original n'a pas changé depuis la création de la copie, et l'ancien original devient `<fichier>.blend1`.
+- **Library**:
+  - assets only live in `assets-kit.blend`, organized by catalogs;
+  - its materials use the atlas from `textures/`;
+  - it can later be split into several files under `library/` without any change for the projects.
+- **Project**:
+  - it **links** the assets' meshes and materials from the library, through a relative path;
+  - objects placed in rooms are local, but their data comes from the library: editing an asset in the library updates every project;
+  - an asset missing from the project is linked on demand by the placement tools.
+- **Working copies**:
+  - changes happen in `modeling-wip/`, never directly in `modeling/`;
+  - `modeling-wip/` sits at the same depth as `modeling/`, so relative paths (library link, textures) work the same;
+  - a copy only replaces the original when the user explicitly asks. We first check that the original has not changed since the copy was created, and the previous original becomes `<file>.blend1`.
 
-## pipeline.json (dans `<jeu>/scripts/blender/`)
+## pipeline.json (in `<game>/scripts/blender/`)
 
 ```json
 {
@@ -58,183 +58,200 @@ assets/
 }
 ```
 
-- `assets` et `game_textures` sont relatifs au dossier de `pipeline.json`.
-- `library`, `textures` et `project` sont relatifs au dossier de modélisation (`modeling`, ou `wip` pour les copies).
-- `scripts` associe chaque rôle (`export`, `navmesh`, `atlas`, `preview`) à un `fichier.py:fonction` du jeu.
-- `fire_blender.config.load(chemin)` lit ce fichier et donne les chemins absolus : `library(wip)`, `project(wip)`, `textures(wip)`, `game_textures()`.
+- `assets` and `game_textures` are relative to the folder of `pipeline.json`.
+- `library`, `textures` and `project` are relative to the modeling folder (`modeling`, or `wip` for the copies).
+- `scripts` maps each role (`export`, `navmesh`, `atlas`, `preview`) to a game `file.py:function`.
+- `fire_blender.config.load(path)` reads this file and returns absolute paths: `library(wip)`, `project(wip)`, `textures(wip)`, `game_textures()`.
 
-Renommer le jeu, son projet Blender ou ses fichiers ne demande que de modifier `pipeline.json`.
+Renaming the game, its Blender project or its files only requires editing `pipeline.json`.
 
-## Contenu
+## Contents
 
 ```
 tools/blender/
-  fire_blender/            paquet Python (Blender)
-    config.py              lecture de pipeline.json
-    naming.py              conventions de noms (kebab, Pascal, camel, nom de base)
-    boxes.py               matrices monde calculées, boîtes englobantes, murs percés, fusion de boîtes
-    three.py               conversion Blender (Z haut) -> three.js (Y haut), nombres TS
-    gltf.py                fusion des objets par matériau, export .glb silencieux et sans matériau
-    navmesh.py             navmesh en rectangles fusionnés à sommets partagés (Yuka)
-    interior.py            export d'un intérieur + génération du code à partir des modèles
-    preview.py             rendu d'aperçu sans interface (Cycles CPU)
-    atlas.py               atlas palette + écrans et carte d'émission
-  templates/interior/      modèles du code généré (le format du code est ici)
+  fire_blender/            Python package (Blender)
+    config.py              reads pipeline.json
+    naming.py              naming conventions (kebab, Pascal, camel, base name)
+    boxes.py               computed world matrices, bounding boxes, walls with openings, box merging
+    three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers
+    gltf.py                merges objects per material, silent export without materials
+    navmesh.py             navmesh of merged rectangles with shared vertices (Yuka)
+    interior.py            exports an interior + generates code from the templates
+    preview.py             headless preview render (Cycles CPU)
+    atlas.py               palette + screens atlas and emission map
+  templates/interior/      templates of the generated code (the code format lives here)
 ```
 
-## Exécution
+## Running
 
-Le script d'un jeu ajoute `fire-engine/tools/blender` à `sys.path`, puis importe `fire_blender` en relisant ses fichiers. Il fixe `sys.dont_write_bytecode = True` pour qu'aucun `__pycache__` n'apparaisse dans le dépôt.
+A game script adds `fire-engine/tools/blender` to `sys.path`, then imports `fire_blender`, reloading its files. It sets `sys.dont_write_bytecode = True` so no `__pycache__` appears in the repository.
 
-**Dans Blender ou avec `bpy` sans interface :**
+**Inside Blender or with headless `bpy`:**
 
 ```python
-bpy.ops.wm.open_mainfile(filepath=".../modeling-wip/projects/<jeu>/<jeu>.blend")  # sans interface
-path = ".../<jeu>/scripts/blender/export_ship_interior.py"
+bpy.ops.wm.open_mainfile(filepath=".../modeling-wip/projects/<game>/<game>.blend")  # headless
+path = ".../<game>/scripts/blender/export_ship_interior.py"
 ns = {"__file__": path, "__name__": "export"}
 exec(compile(open(path).read(), path, "exec"), ns)
 ns["export_all"]()
 ```
 
-Blender sans interface s'installe en module Python : `pip install bpy==<version de Blender>`, avec la version de Python que demande cette version de Blender. Le paquet n'existe que pour Linux x86_64, macOS arm64 et Windows. Le dossier du script ne doit pas contenir de fichier qui masque un module de la bibliothèque standard (comme `inspect.py`).
+With a local Blender install, `blender -b <file>.blend -P <script>.py` does the same (see `AGENTS.md`). Headless Blender also installs as a Python module: `pip install bpy==<Blender version>`, with the Python version that Blender version requires. The package only exists for Linux x86_64, macOS arm64 and Windows. The script's folder must not contain a file that shadows a standard library module (such as `inspect.py`).
 
-**Garanties du pipeline :**
+**Pipeline guarantees:**
 
-- **Positions** : les positions monde sont recalculées par `boxes.world_matrix`, à partir des transformations de chaque objet et de ses parents. Elles ne dépendent pas de `matrix_world`, que Blender ne met pas à jour pour les objets masqués (plafonds, murs de coupe) ni pour les objets créés sans interface.
-- **Logs** : les messages de l'exporteur glTF sont masqués.
-- **Fichiers modifiés uniquement** : un `.glb` n'est remplacé que si son contenu change. Pour le code, `.generated.json` garde l'empreinte de la dernière génération de chaque fichier ; un fichier n'est réécrit que si le code généré change, ce qui permet au jeu de le reformater (oxfmt) sans qu'il soit considéré comme modifié.
-- **Aucune trace dans le `.blend`** : scènes, maillages, caméras et lumières temporaires sont supprimés après usage.
+- **Positions**: world positions are recomputed by `boxes.world_matrix` from each object's and its parents' transforms. They do not rely on `matrix_world`, which Blender does not update for hidden objects (ceilings, cutaway walls) or objects created headless.
+- **Logs**: the glTF exporter's messages are silenced.
+- **Only changed files**: a `.glb` is only replaced when its content changes. For code, `.generated.json` keeps the hash of each file's last generation; a file is only rewritten when the generated code changes, so the game can reformat it (oxfmt) without it being seen as modified.
+- **No trace in the `.blend`**: temporary scenes, meshes, cameras and lights are deleted after use.
 
-## Fichiers .glb
+## .glb files
 
-- Un `.glb` par **type** de salle : `<kebab>.glb`. Il fusionne tous les objets de la salle, origine au sol, dans le repère de la salle.
-- Nœuds d'une salle :
-  - `<Pascal>` : toutes les faces opaques (obligatoire) ;
-  - `<Pascal>Glass` : les faces portant `glass_material`, s'il y en a ;
-  - `<Pascal>Ceiling` : le plafond, si le jeu en fournit un.
-- Connecteurs (par exemple les couloirs) : un `.glb` par niveau, `<connecteurs>-<niveau>.glb`, en coordonnées monde. Nœuds : `<Connecteurs><Niveau>` et `<Connecteurs><Niveau>Glass`.
-- Navmeshes : `<intérieur>-<niveau>.glb`, avec un seul nœud `NavMesh`.
-- Contenu : aucun matériau ni texture, c'est le jeu qui applique les siens. Attributs : `POSITION`, `NORMAL` et `TEXCOORD_0` (UV de l'atlas). L'atlas de la librairie est copié dans le jeu par son script d'export (`game_textures`).
-- Les objets dont le nom commence par un préfixe de `skip_visual` ne sont pas exportés (par exemple les battants de porte).
+- One `.glb` per room **type**: `<kebab>.glb`. It merges every object of the room, origin on the floor, in the room's space.
+- Room nodes:
+  - `<Pascal>`: every opaque face (required);
+  - `<Pascal>Glass`: faces using `glass_material`, if any;
+  - `<Pascal>Ceiling`: the ceiling, if the game provides one.
+- Connectors (e.g. corridors): one `.glb` per level, `<connectors>-<level>.glb`, in world coordinates. Nodes: `<Connectors><Level>` and `<Connectors><Level>Glass`.
+- Navmeshes: `<interior>-<level>.glb`, with a single `NavMesh` node.
+- Content: no material or texture, the game applies its own. Attributes: `POSITION`, `NORMAL` and `TEXCOORD_0` (atlas UVs). The game's export script copies the library atlas into the game (`game_textures`).
+- Objects whose name starts with a `skip_visual` prefix are not exported (e.g. door leaves).
 
-## Code généré
+## Generated code
 
-Le format du code se trouve dans `templates/interior/`. Pour le changer, on modifie le modèle concerné et on relance l'export : on ne retouche jamais les fichiers générés à la main.
+The code format lives in `templates/interior/`. To change it, edit the relevant template and re-run the export: generated files are never edited by hand.
 
-Syntaxe des modèles :
+Template syntax:
 
-- `{{clé}}` est remplacé par sa valeur.
-- Une ligne qui ne contient que `{{clé}}` et dont la valeur est une liste devient une ligne par élément, avec l'indentation de la ligne.
-- Une ligne préfixée par `{{#clé}}` n'est gardée que si la valeur est vraie ; avec `{{^clé}}`, seulement si elle est fausse.
+- `{{key}}` is replaced by its value.
+- A line containing only `{{key}}` whose value is a list becomes one line per item, with the line's indentation.
+- A line prefixed with `{{#key}}` is kept only if the value is truthy; with `{{^key}}`, only if it is falsy.
 
-Les fichiers sortent indentés avec des tabulations. Le jeu les passe ensuite à son formateur.
+Files are emitted with tab indentation. The game then runs its formatter on them.
 
-Les exemples ci-dessous utilisent les noms de starship :
+The examples below use starship's names:
 
-- `name="ShipInterior"`, `level_type="Deck"`, `connectors="Corridors"` ;
-- niveaux `Upper`, `Middle` et `Lower`, plus le navmesh `garden`.
+- `name="ShipInterior"`, `level_type="Deck"`, `connectors="Corridors"`;
+- levels `Upper`, `Middle` and `Lower`, plus the `garden` navmesh.
 
-### Arborescence (`code_dir`)
+### Layout (`code_dir`)
 
 ```
-index.ts                     export * from './ship-interior' + export type * des types
-ship-interior.tsx            composant racine           (interior.tsx.tmpl, interior-level, placement, level-element)
-ship-interior.types.ts       types partagés             (types.ts.tmpl)
-ship-interior.material.tsx   provider des matériaux     (material.tsx.tmpl)
-corridors.tsx                connecteurs par niveau     (connectors.tsx.tmpl, connector-level.tsx.tmpl)
-rooms/index.ts               export * de chaque salle, triés (rooms-index.ts.tmpl)
-rooms/<kebab>.tsx            un composant par type de salle (room.tsx.tmpl, collider.tsx.tmpl)
-.generated.json              empreintes de la dernière génération
+index.ts                     export * from './ship-interior' + export type * of the types
+ship-interior.tsx            root component             (interior.tsx.tmpl, interior-level, placement, level-element)
+ship-interior.types.ts       shared types               (types.ts.tmpl)
+ship-interior.material.tsx   materials provider         (material.tsx.tmpl)
+corridors.tsx                connectors per level       (connectors.tsx.tmpl, connector-level.tsx.tmpl)
+rooms/index.ts               export * of each room, sorted (rooms-index.ts.tmpl)
+rooms/<kebab>.tsx            one component per room type (room.tsx.tmpl, collider.tsx.tmpl, zone-sensor.tsx.tmpl)
+.generated.json              hashes of the last generation
 ```
 
-Les composants de salles qui ne sont plus placés dans l'intérieur sont supprimés de `rooms/`.
+Components of rooms no longer placed in the interior are removed from `rooms/`.
 
-### Composant de salle (`rooms/<kebab>.tsx`)
+### Room component (`rooms/<kebab>.tsx`)
 
-Il suit le schéma des modèles existants du jeu :
+- `type GLTFResult = { nodes: { <Pascal>: Mesh; … } }` only lists the nodes present in the `.glb`. Loading uses `useGLTF(filepath) as unknown as GLTFResult`, and `useGLTF.preload(filepath)` is called at the end of the file.
+- `export type <Pascal>PointsOfInterest = never` is the extension point for the game's points of interest.
+- Props: `RoomProps` (fire-engine's `GroupProps & { ceiling?: boolean }`).
+  - If the room has a ceiling, the signature is `({ ceiling = false, ...props }: RoomProps)` and the ceiling is rendered with `visible={ceiling}`.
+  - Otherwise it is `(props: RoomProps)`.
+  - If the room is placed several times, it also receives its zone: `({ zone, ceiling = false, ...props }: RoomProps & { zone: <Pascal>Zone })`.
+- Materials: `use<Interior>Material()` provides `material` and, if the glass node exists, `glass`.
+- Rendered inside a fire-engine `Zone` that receives `{...props} dispose={null}`:
+  - room placed once: `<Zone<<Interior>Zone> id="<kebab>">`;
+  - room placed several times: `<Zone id={zone}>`.
 
-- `type GLTFResult = { nodes: { <Pascal>: Mesh; … } }` ne liste que les nœuds présents dans le `.glb`. Le chargement se fait avec `useGLTF(filepath) as unknown as GLTFResult`, et `useGLTF.preload(filepath)` est appelé en fin de fichier.
-- `export type <Pascal>PointsOfInterest = never` est le point d'extension pour les points d'intérêt du jeu.
-- Props : `RoomProps` (`ThreeElements['group'] & { ceiling?: boolean }`).
-  - Si la salle a un plafond, la signature est `({ ceiling = false, ...props }: RoomProps)` et le plafond est rendu avec `visible={ceiling}`.
-  - Sinon, c'est `(props: RoomProps)`.
-- Matériaux : `use<Intérieur>Material()` fournit `material` et, si le nœud verre existe, `glass`.
-- Rendu, dans `<group {...props} dispose={null}>` :
-  1. les colliders ;
-  2. le maillage opaque (`castShadow receiveShadow`) ;
-  3. le verre ;
-  4. le plafond.
+  It contains:
+  1. the room's `ZoneSensor`, if the game provides its box (`<ZoneSensor name="zone_sensor" … />`, template `zone-sensor.tsx.tmpl`);
+  2. the colliders;
+  3. the opaque mesh (`castShadow receiveShadow`);
+  4. the glass;
+  5. the ceiling.
+
+### Zones
+
+Each room instance is a navigation zone (`Zone`) with a generated id:
+
+- room placed once: its kebab-case name (`kitchen`);
+- room placed several times on a single level: numbered in placement order (`bedroom-1`, `bedroom-2`…);
+- room placed on several levels: numbered per level (`elevator-upper-1`, `elevator-middle-1`…).
+
+The `ZoneSensor` box comes from the game: `generate` accepts `rooms[room] = (nodes, colliders, sensor)`, where `sensor` is a Blender box `[x0, x1, y0, y1, z0, z1]` in the room's space (or `None` for no sensor).
 
 ### Colliders
 
-- Chaque collider est un `<CuboidCollider name="<type>_<n>" args={[hx, hy, hz]} position={[x, y, z]} />`. Les noms sont numérotés par type dans chaque composant : `floor_1`, `wall_1`, `wall_2`…
-- Le jeu fournit des boîtes Blender `[x0, x1, y0, y1, z0, z1]` nommées. `boxes.py` aide à les construire :
-  - `obj_box` donne la boîte englobante d'un objet ;
-  - `opening_wall` découpe un mur percé d'une porte en deux montants et un linteau ;
-  - `merge_boxes` fusionne les boîtes alignées et contiguës, pour limiter leur nombre ;
-  - `union` réunit plusieurs boîtes en une (sol unique).
-- Conversion vers three :
-  - la position `(x, y, z)` devient `[x, z, -y]` ;
-  - les demi-tailles `(hx, hy, hz)` deviennent `[hx, hz, hy]` ;
-  - les nombres sont arrondis à 3 décimales, sans zéros inutiles.
+- Each collider is a `<CuboidCollider name="<type>_<n>" args={[hx, hy, hz]} position={[x, y, z]} />`. Names are numbered per type within each component: `floor_1`, `wall_1`, `wall_2`…
+- The game provides named Blender boxes `[x0, x1, y0, y1, z0, z1]`. `boxes.py` helps building them:
+  - `obj_box` gives an object's world bounding box (scale included);
+  - `opening_wall` splits a wall with a doorway into two jambs and a lintel;
+  - `merge_boxes` merges aligned, contiguous boxes to keep their number low;
+  - `union` merges several boxes into one (single floor).
+- Conversion to three:
+  - position `(x, y, z)` becomes `[x, z, -y]`;
+  - half sizes `(hx, hy, hz)` become `[hx, hz, hy]`;
+  - numbers are rounded to 3 decimals, without trailing zeros.
 
-### Connecteurs (`corridors.tsx`)
+### Connectors (`corridors.tsx`)
 
-- Il y a une fonction non exportée par niveau (`Upper`, `Middle`, `Lower`), avec ses props `ThreeElements['group']`, son type `<Niveau>GLTFResult`, ses colliders, son maillage opaque et, si le nœud existe, son verre.
-- L'objet exporté regroupe ces fonctions : `export const Corridors = { Upper, Middle, Lower }`.
-- Les connecteurs sont exportés en coordonnées monde : on ne leur donne pas de position.
+- One non-exported function per level (`Upper`, `Middle`, `Lower`), with `ThreeElements['group']` props, its `<Level>GLTFResult` type, its colliders, its opaque mesh and, if the node exists, its glass.
+- The exported object groups these functions: `export const Corridors = { Upper, Middle, Lower }`.
+- Connectors are exported in world coordinates: they get no position.
 
-### Matériaux (`ship-interior.material.tsx`)
+### Materials (`ship-interior.material.tsx`)
 
-- `<Intérieur>MaterialProvider` charge l'atlas et sa carte d'émission avec `useTexture`, en `flipY = false` et `SRGBColorSpace`.
-- Il expose `{ material, glass }` :
-  - `material` : `MeshStandardMaterial({ map, emissiveMap, emissive: white })` ;
-  - `glass` : couleur `glass_color`, transparent, opacité `glass_opacity`, `roughness` 0,1, `depthWrite: false`.
-- `use<Intérieur>Material()` lève une erreur s'il est appelé hors du provider.
+- `<Interior>MaterialProvider` loads the atlas and its emission map with `useTexture`, with `flipY = false` and `SRGBColorSpace`.
+- It exposes `{ material, glass }`:
+  - `material`: `MeshStandardMaterial({ map, emissiveMap, emissive: white })`;
+  - `glass`: color `glass_color`, transparent, opacity `glass_opacity`, `roughness` 0.1, `depthWrite: false`.
+- `use<Interior>Material()` throws when called outside the provider.
 
 ### Types (`ship-interior.types.ts`)
 
 ```ts
-export type RoomProps = ThreeElements['group'] & { ceiling?: boolean }
-export type Deck = 'upper' | 'middle' | 'lower' // level_type et levels
+export type RoomProps = GroupProps & { ceiling?: boolean } // fire-engine's GroupProps
+export type Deck = 'upper' | 'middle' | 'lower' // level_type and levels
 export type NavMeshLevel = Deck | 'garden' // + extra_navmeshes
+export type BedroomZone = 'bedroom-1' | 'bedroom-2' // one per room placed several times
+export type ShipInteriorZone = BedroomZone | 'cafeteria' | … // every zone of the interior
 ```
 
-### Composant racine (`ship-interior.tsx`)
+### Root component (`ship-interior.tsx`)
 
-- Signature : `<Intérieur>({ navMesh = '<default_navmesh>', ceilings = false, ...props })`.
-- Il enveloppe tout dans le provider de matériaux, puis dans `<group {...props} dispose={null}>`, et rend :
-  - un composant par niveau (`UpperDeck`…) ;
-  - le navmesh choisi.
-- Chaque niveau est un `<group name="upper-deck">` qui contient `<Corridors.Upper />` et une instance de salle par placement : `<Kitchen position={[x, y, z]} rotation-y={…} ceiling={ceilings} />`.
-  - `rotation-y` est omis quand il vaut 0.
-  - Les multiples de 90° s'écrivent `Math.PI / 2`, `Math.PI` ou `-Math.PI / 2`.
-  - Les autres angles s'écrivent en radians.
-- `<Intérieur>NavMesh` :
-  - choisit le fichier dans `navmeshes` (`as const satisfies Record<NavMeshLevel, string>`) ;
-  - appelle `useLoadNavMesh` ;
-  - affiche le maillage en rose (`hotpink`) quand le mode debug du jeu est actif.
-- Les navmeshes sont préchargés.
+- Signature: `<Interior>({ navMesh = '<default_navmesh>', ceilings = false, ...props })`.
+- It wraps everything in the materials provider, then in `<group {...props} dispose={null}>`, and renders:
+  - one component per level (`UpperDeck`…);
+  - the selected navmesh.
+- Each level is a `<group name="upper-deck">` containing `<Corridors.Upper />` and one room instance per placement: `<Kitchen position={[x, y, z]} rotation-y={…} ceiling={ceilings} />`.
+  - A room placed several times receives its zone: `<Bedroom zone="bedroom-1" … />`.
+  - `rotation-y` is omitted when 0.
+  - Multiples of 90° are written `Math.PI / 2`, `Math.PI` or `-Math.PI / 2`.
+  - Other angles are written in radians.
+- `<Interior>NavMesh`:
+  - picks the file from `navmeshes` (`as const satisfies Record<NavMeshLevel, string>`);
+  - calls `useLoadNavMesh`;
+  - shows the mesh in `hotpink` when the game's debug mode is on.
+- Navmeshes are preloaded.
 
 ## Navmesh (`navmesh.py`)
 
-Le jeu fournit des rectangles praticables et des obstacles, en coordonnées monde. Il les élargit lui-même du rayon de l'agent, avec `obj_aabb(M, objet, rayon)`. Puis `navmesh.build(nom, walk, obst, z, collection)` :
+The game provides walkable rectangles and obstacles, in world coordinates. It inflates them itself by the agent radius, with `obj_aabb(M, object, radius)`. Then `navmesh.build(name, walk, obst, z, collection)`:
 
-1. rastérise sur une grille de 0,1 m : praticable dans `walk` et hors de `obst` ;
-2. retire les bandes d'une cellule (ouverture morphologique) ;
-3. garde la plus grande zone connexe ;
-4. recouvre la zone de rectangles fusionnés ;
-5. ajoute les sommets intermédiaires le long des arêtes partagées. Les polygones sont convexes et partagent leurs sommets, ce qui les rend compatibles Yuka.
+1. rasterizes on a 0.1 m grid: walkable inside `walk` and outside `obst`;
+2. removes one-cell-wide strips (morphological opening);
+3. keeps the largest connected area;
+4. covers the area with merged rectangles;
+5. adds intermediate vertices along shared edges. Polygons are convex and share their vertices, which makes them Yuka-compatible.
 
-Le maillage est posé 2 mm au-dessus du sol. L'objet est remplacé s'il existe déjà, et la fonction retourne `(objet, surface en m²)`.
+The mesh sits 2 mm above the floor. The object is replaced if it already exists, and the function returns `(object, area in m²)`.
 
-## Aperçu (`preview.py`) et atlas (`atlas.py`)
+## Preview (`preview.py`) and atlas (`atlas.py`)
 
-- `preview.render(scène, png, hide=(collections…))` :
-  - cadre automatiquement les objets visibles, vus depuis le sud-ouest et au-dessus ;
-  - fait le rendu avec Cycles sur CPU (960 × 640, 32 échantillons, débruité) ;
-  - supprime ensuite la caméra et les lumières.
-- `atlas.build(palette, screens, atlas, emissive, cells=6, emissive_rows=(0,))` produit l'atlas :
-  - la palette agrandie occupe la moitié gauche, les écrans la moitié droite ;
-  - la carte d'émission est alignée : rangées lumineuses de la palette et écrans.
-- Coordonnées UV : une case `(col, row)` de la palette est en `(0.5 * (col + 0.5) / N, (row + 0.5) / N)`, rangées comptées depuis le bas.
+- `preview.render(scene, png, hide=(collections…), direction=(1, 1, -0.9), size=(960, 640), samples=32, lens=24)`:
+  - automatically frames the visible objects, seen from `direction` (default: from the south-west, above);
+  - renders with Cycles on CPU (denoised);
+  - then deletes the camera and lights.
+- `atlas.build(palette, screens, atlas, emissive, cells=6, emissive_rows=(0,))` produces the atlas:
+  - the enlarged palette fills the left half, the screens the right half;
+  - the emission map is aligned: the palette's glowing rows and the screens.
+- UV coordinates: palette cell `(col, row)` is at `(0.5 * (col + 0.5) / N, (row + 0.5) / N)`, rows counted from the bottom.

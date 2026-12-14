@@ -1,119 +1,67 @@
-# AGENTS - fire-engine
+# AGENTS – fire-engine
 
-## Rôle du projet
+Reusable game engine, published as `@david-urvoy/fire-engine` (GitHub Packages). React 19 + React Three Fiber + Rapier (physics) + Yuka (navmesh) + Valtio (state) + Dexie (IndexedDB persistence). No game-specific logic.
 
-- Bibliothèque moteur réutilisable publiée sous `@david-urvoy/fire-engine`.
-- Expose des APIs runtime navigateur et des outils de build/génération.
+- `src/`: browser runtime, single entry point `src/index.ts` (one barrel per domain).
+- `tools/blender/`: Python Blender pipeline (see [tools/blender/AGENTS.md](tools/blender/AGENTS.md) and [README.md](tools/blender/README.md)), unrelated to the bundle.
+- `assets/`: copied to `dist/assets/` on compile.
+- `package.json#exports` also declares `./tools` -> `dist/tools/index.js`, which does not exist (there is no TS code in `tools/`): dead export.
 
-## Architecture
+## Commands
 
-Deux catégories de code existent.
+- `bun run compile`: `tsc --build` -> `dist/` + copy of `*.glsl|vert|frag` and `assets/`. **Required for starship to see a change** (it consumes `dist/`).
+- `bun run dev`: same, in watch mode.
+- `bun run compile:check`: `tsc` only.
+- Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts`: POI registry, view clamping, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, hiding, damping, mini-games.
 
-### Runtime
+## Runtime model
 
-Emplacement principal: `src/`
+Expected mounting on the game side (see `starship/src/game.tsx`):
 
-Ce code est embarqué dans les applications clientes.
-
-Contraintes:
-
-- Compatible navigateur.
-- Pas d'API Node.
-- Indépendant des jeux consommant le moteur.
-
-### Tooling
-
-Emplacement principal: `tools/`
-
-Ce code sert uniquement au build, au développement et à la génération.
-
-Il peut utiliser:
-
-- `node:fs`
-- `node:path`
-- APIs Bun
-
-Il ne doit jamais être importé depuis le runtime.
-
-## Exports publics
-
-- Runtime: `@david-urvoy/fire-engine`
-- Tooling: `@david-urvoy/fire-engine/tools`
-
-Les exports publics doivent rester stables.
-
-## Architecture interne
-
-Domaines principaux:
-
-- `3d`
-- `ai`
-- `animation`
-- `audio`
-- `camera`
-- `controls`
-- `game`
-- `lib`
-- `physics`
-- `settings`
-- `time`
-- `ui`
-
-## Patterns privilégiés
-
-- Barrel exports (`index.ts`).
-- `*.system.ts`: logique simulation/render.
-- `*.manager.ts`: orchestration domaine.
-- `*.store.ts`: état partagé.
-- `*.context.tsx`: dépendances React runtime.
-- Event bus typé.
-
-## Bibliothèques
-
-- React en peer dependency.
-- Écosystème Three.js: `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/rapier`.
-- Valtio pour le state runtime.
-- Dexie pour la persistance.
-
-## Règles de conception
-
-- Toute fonctionnalité réutilisable doit vivre dans fire-engine.
-- Ne pas introduire de logique spécifique à starship.
-- Préserver les frontières de domaines.
-- Éviter les abstractions prématurées.
-
-## TypeScript
-
-- Strict mode activé.
-- Éviter `any`.
-- Éviter les casts inutiles.
-- Préférer les generics, type guards et types explicites.
-
-## Build et publication
-
-- Le package est publié depuis `dist/`.
-- Les consommateurs doivent utiliser `package.json#exports`.
-- Ne pas dépendre des chemins source locaux.
-
-Avant modification de:
-
-- exports
-- tsconfig
-- structure de fichiers
-- résolution modules
-
-tester:
-
-```bash
-bun run compile
+```
+<GameProvider database>             context: EntityManager, EntityControlsManager, Dexie database
+  QuestsProvider > NavMeshProvider > NavigationProvider > DialogueProvider
+  <Canvas> <MaterialProvider> <GameLoopProvider>   loop: useFrame -> GameLoopSystem.step(delta)
+      <Physics> (Rapier) … world, characters, quests
+      <Camera/> <Hud/> <Inventory/> …
+  <Interface/>                      DOM UI: pause, mini-game, info, reticle, dialogue, debug
+  <Controls/>                       keyboard / gamepad
 ```
 
-## Commandes
+- **Global store** `game` (`game/game.store.ts`, Valtio): aggregates the domain stores (`interface`, `camera`, `pointer`, `dialogue`, `hiding`, `narrative`, `audio`, `debug`, `tweaks`, `responsive`), plus `controlledCharacter`, `isPaused` (pause menu or blocking mini-game) and `uiMode`.
+- **Loop** `GameLoopSystem`: `gravity` -> `controls` -> `physic` -> `dialogue`, delta capped at `MAX_FRAME_DELTA`, suspended while `game.isPaused`.
+- **Events**: `eventBus` (`game/game.events.ts`) typed by `DefaultEventMap` = `character_interacted`, `item_collected`, `clear_inventory` + dialogue, quest and mini-game events. `on()` returns the unsubscribe function. `character_interacted` and `item_collected` are only emitted while the pointer is locked.
+- **Persistence**: `createDatabase({ name, version, stores })` (Dexie). Tables the engine expects: `items` (`id, collectedAt`), `quests` (`id, status`); read through `useLiveQuery` hooks.
+- **Entities**: `<Entity id position>` registers an `Entity` model and its `EntityControls` (path following, avoidance); `useEntity()` exposes them to children. `position` is only read on mount.
+- **Characters**: `<Character character>` = `Entity` + `KinematicMotor` (capsule) + clickable `Visual` (emits `character_interacted`) + `Gravity` + `Obstacle`. The player adds `<Controllable/>` (keyboard/gamepad movement, camera, hiding).
 
-- Compilation: `bun run compile`
-- Watch: `bun run watch`
-- Dev: `bun run dev`
+## Domains (`src/`) and main public exports
 
-## Points non déterminés
+- **`3d`**: `Visual` (clickable group: `interactable`, `interactionDistance`), `MaterialProvider` / `useTextureMaterial` (shared palette texture), lights (`PointLight`, `AmbientLight`, `StarLight`), `Grid`, `Bark` (3D speech bubble), `MergedGeometries`, `Adjustable`, `useSkinnedMeshGLTF`.
+- **`ai`** (navigation):
+  - `NavMeshProvider` / `useLoadNavMesh(url)`: navmesh .glb loaded by Yuka, one active at a time.
+  - `Zone` (registers a zone) and `ZoneSensor` (sensor collider; only `console.log`s for now).
+  - `PointOfInterest`: position **local to its parent**, converted to world space on mount. `PointOfInterestNavigation`, `PointOfInterestRoam` (randomly visits the free POIs of a zone).
+  - `PointOfInterestRegistry`: zones -> POIs, occupations.
+- **`animation`**: `CharacterAnimation`, `useBindAnimations`.
+- **`audio`**: `BackgroundAudio`, `PositionalAudio`, `AudioControls`, `audioStore`.
+- **`camera`**: `Camera` (first-person view or `OrbitControls` depending on `game.camera.type`), `CameraTracking`, `CameraTweak`, `HorizontalFov`. Internal: pointer lock (`pointer`), views, X-ray.
+- **`controls`**: `Controls`, `KeyboardControls`, `useKeyboard`, keymap (`Keymap`, `mapCodesToActions`), touch gamepad (`Gamepad`, `useJoystick`, `useActionPad`, `gamepad`), `Controllable`, `useEnableFullscreen`.
+- **`game`**:
+  - core: `GameProvider`, `game`, `eventBus`, constants (`game.constants.ts`), `Entity`, `Character`, `CharacterType`, `useCharacter`, `GameLoopProvider`;
+  - conversation: DSL `createDialogueBuilder<CharacterId>()` -> `DialogueDefinition`, `<Dialogues resolver>` (starts a dialogue when the character is clicked), `dialogueStore`, `DialogueSystem`, barks;
+  - quests: `<Quest id name definition autostart>` (a `definition` extends dialogues), `useQuest`; start/complete with `eventBus.emit('start_quest')` / `eventBus.emit('complete_quest')`;
+  - items: `Item.Fixed`, `Item.Kinematic`, `Item.Dynamic`, `Items.useIsCollected`, `Inventory`;
+  - hiding: `HidingSpot`, `hidingStore`.
+- **`lib`**: `EventBus`, `createDatabase`, `useFlag`, `useWindowFocus`, `dampingFactor`, types (`GroupProps` = `<group>` props without `id`, `Vec3`…), `LAYERS`, shadcn design system (`#design/*`, aliases in `package.json#imports`).
+- **`physics`**: `KinematicMotor`, `Gravity`. Internal: `PhysicBody`, `useCharacterController`, `GravitySystem`, `PhysicSystem`.
+- **`settings`**: `settings`, `isDev`.
+- **`time`**: `gameTime` / `useGameTime`, `GameTimeControls`, periods of the day.
+- **`ui`**: `Interface` (hosts `PauseMenu`, `MiniGameHost`, `InfoPanel`, `Reticle`, `DialogueBox`, debug), `Hud`, `PlayerMenu` (inventory, quests), `Tweaks` (leva), `WindowVisibility`. Mini-games: `defineMiniGame({ component, title, pauseGame, dismissible })`, then `defineMiniGames({ … }).open(id, config)`, which resolves to `{ status: 'success' or 'failure', result }` or `{ status: 'aborted' }`.
 
-- Stratégie officielle de tests automatisés: non déterminé.
+## Conventions
+
+- Suffixes: `*.store.ts` (Valtio proxy), `*.context.tsx` (Provider + hook that throws outside the Provider), `*.system.ts` (loop step), `*.manager.ts` (registry), `*.model.ts`, `*.types.ts`, `*.events.ts` (event types merged into `DefaultEventMap`).
+- New public export: add it to the domain barrel, which `src/index.ts` re-exports.
+- tsconfig is stricter than starship's: `noUncheckedIndexedAccess`, `verbatimModuleSyntax` (type imports as `import type`), `noImplicitOverride`.
+- Peer dependencies (React, three, R3F, drei, rapier, valtio…) are provided by the game.

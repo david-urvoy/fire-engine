@@ -87,19 +87,22 @@ def generate(cfg, rooms, connectors, placements):
     l'empreinte de la dernière génération de chaque fichier, ce qui permet au jeu de reformater
     le code (oxfmt) sans qu'il soit considéré comme modifié.
 
-    rooms : {nom de salle: (nœuds, colliders)} ; connectors : {niveau: (nœuds, colliders)} ;
+    rooms : {nom de salle: (nœuds, colliders) ou (nœuds, colliders, sensor)} ;
+    connectors : {niveau: (nœuds, colliders)} ;
     placements : {niveau: [(nom de salle, x, y, z, rotation z en degrés)]} en coordonnées Blender ;
-    colliders : [(nom, boîte Blender [x0, x1, y0, y1, z0, z1])].
+    colliders : [(nom, boîte Blender [x0, x1, y0, y1, z0, z1])] ;
+    sensor : boîte Blender du ZoneSensor de la salle (détection des entrées et sorties), ou None.
     Retourne {'written': [...], 'unchanged': n, 'removed': [...]} (chemins relatifs à code_dir).
     """
     base = kebab(cfg.name)
-    files = {f"rooms/{kebab(n)}.tsx": room_tsx(cfg, n, *rooms[n]) for n in sorted(rooms)}
+    zones = zone_ids(cfg, placements)
+    files = {f"rooms/{kebab(n)}.tsx": room_tsx(cfg, n, *rooms[n], zones=zones[n]) for n in sorted(rooms)}
     files["rooms/index.ts"] = render("rooms-index.ts.tmpl", exports=[f"export * from './{kebab(n)}'" for n in sorted(rooms)])
     files[f"{kebab(cfg.connectors)}.tsx"] = connectors_tsx(cfg, connectors)
     files[f"{base}.material.tsx"] = render("material.tsx.tmpl", **_common(cfg), atlas=cfg.atlas, emissive=cfg.emissive,
                                            glassColor=cfg.glass_color, glassOpacity=three.num(cfg.glass_opacity))
-    files[f"{base}.types.ts"] = types_ts(cfg)
-    files[f"{base}.tsx"] = interior_tsx(cfg, placements)
+    files[f"{base}.types.ts"] = types_ts(cfg, zones)
+    files[f"{base}.tsx"] = interior_tsx(cfg, placements, zones)
     files["index.ts"] = render("index.ts.tmpl", **_common(cfg))
     manifest_path = os.path.join(cfg.code_dir, MANIFEST)
     try:
@@ -124,11 +127,49 @@ def generate(cfg, rooms, connectors, placements):
     return {"written": written, "unchanged": len(files) - len(written), "removed": removed}
 
 
-def room_tsx(cfg, name, nodes, colliders):
+def zone_ids(cfg, placements):
+    """{nom de salle: [identifiants de Zone]}, dans l'ordre des placements.
+
+    Une salle placée une fois a pour zone son nom en kebab-case ('kitchen'). Placée plusieurs
+    fois, ses instances sont numérotées ('bedroom-1'…), par niveau si elle est sur plusieurs
+    niveaux ('elevator-upper-1').
+    """
+    levels = {}
+    for level in cfg.levels:
+        for room, *_ in placements[level]:
+            levels.setdefault(room, []).append(level)
+    zones = {}
+    for room, where in levels.items():
+        if len(where) == 1:
+            zones[room] = [kebab(room)]
+        elif len(set(where)) == 1:
+            zones[room] = [f"{kebab(room)}-{i}" for i in range(1, len(where) + 1)]
+        else:
+            counts, ids = {}, []
+            for level in where:
+                counts[level] = counts.get(level, 0) + 1
+                ids.append(f"{kebab(room)}-{level.lower()}-{counts[level]}")
+            zones[room] = ids
+    return zones
+
+
+def room_tsx(cfg, name, nodes, colliders, sensor=None, zones=()):
     component = pascal(name)
+    ceiling = component + "Ceiling" in nodes
+    shared = len(zones) > 1  # plusieurs instances : la zone est une prop
+    zone_type = component + "Zone" if shared else pascal(cfg.name) + "Zone"
+    keys = (["zone"] if shared else []) + (["ceiling = false"] if ceiling else [])
+    props = f"RoomProps & {{ zone: {zone_type} }}" if shared else "RoomProps"
+    params = f"{{ {', '.join(keys)}, ...props }}: {props}" if keys else f"props: {props}"
+    sensor_line = ""
+    if sensor is not None:
+        half, center = three.box(sensor)
+        sensor_line = fragment("zone-sensor.tsx.tmpl", args=", ".join(half), position=", ".join(center))
     return render("room.tsx.tmpl", **_common(cfg), component=component, file=kebab(name),
                   nodeTypes=[f"{n}: Mesh" for n in nodes], glass=component + "Glass" in nodes,
-                  ceiling=component + "Ceiling" in nodes, colliders=collider_lines(colliders))
+                  ceiling=ceiling, colliders=collider_lines(colliders), params=params, shared=shared,
+                  zoneId=zones[0] if zones else kebab(name), typeImports=", ".join(sorted(["RoomProps", zone_type])),
+                  engineImports="Zone, ZoneSensor" if sensor_line else "Zone", sensor=sensor_line)
 
 
 def connectors_tsx(cfg, info):
@@ -147,20 +188,22 @@ def connectors_tsx(cfg, info):
                   members=[f"{l}," for l in cfg.levels], preload=", ".join(variable(l) for l in cfg.levels))
 
 
-def interior_tsx(cfg, placements):
+def interior_tsx(cfg, placements, zones):
     common = _common(cfg)
     navmeshes = _navmesh_levels(cfg)
     variable = lambda level: "navmesh" + pascal(level)
     path = lambda level: f"{cfg.navmesh_alias}/{kebab(cfg.name)}-{level}.glb?url"
     level_component = lambda level: level + pascal(cfg.level_type)
     rooms = sorted({pascal(room) for level in cfg.levels for room, *_ in placements[level]})
-    blocks = []
+    blocks, used = [], {}
     for level in cfg.levels:
         lines = []
         for room, x, y, z, rz in placements[level]:
             rotation = three.rotation_y(rz)
+            index = used[room] = used.get(room, -1) + 1
+            zone = f' zone="{zones[room][index]}"' if len(zones[room]) > 1 else ""
             lines.append(fragment("placement.tsx.tmpl", component=pascal(room), position=", ".join(three.position(x, y, z)),
-                                  rotation=rotation or ""))
+                                  rotation=rotation or "", zone=zone))
         blocks.append(fragment("interior-level.tsx.tmpl", **common, component=level_component(level), level=level,
                                name=f"{level.lower()}-{kebab(cfg.level_type)}", rooms=lines))
     return render("interior.tsx.tmpl", **common,
@@ -173,11 +216,16 @@ def interior_tsx(cfg, placements):
                   navmeshPreload=", ".join(variable(l) for l in navmeshes))
 
 
-def types_ts(cfg):
+def types_ts(cfg, zones):
     level_type = pascal(cfg.level_type)
-    return render("types.ts.tmpl", levelType=level_type,
+    shared = {pascal(r) + "Zone": ids for r, ids in sorted(zones.items(), key=lambda i: kebab(i[0])) if len(ids) > 1}
+    members = [pascal(r) + "Zone" if len(ids) > 1 else f"'{ids[0]}'"
+               for r, ids in sorted(zones.items(), key=lambda i: kebab(i[0]))]
+    return render("types.ts.tmpl", **_common(cfg), levelType=level_type,
                   levelUnion=" | ".join(f"'{l.lower()}'" for l in cfg.levels),
-                  navmeshUnion=" | ".join([level_type] + [f"'{e}'" for e in cfg.extra_navmeshes]))
+                  navmeshUnion=" | ".join([level_type] + [f"'{e}'" for e in cfg.extra_navmeshes]),
+                  zoneTypes=[f"export type {t} = " + " | ".join(f"'{i}'" for i in ids) for t, ids in shared.items()],
+                  zoneUnion=" | ".join(members) or "never")
 
 
 def collider_lines(named):

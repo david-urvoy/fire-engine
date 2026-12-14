@@ -1,96 +1,113 @@
-# AGENTS – travailler sur les fichiers Blender des jeux
+# AGENTS – working on the games' Blender files
 
-Ce document décrit comment un agent (Claude) modifie, exporte et promeut les fichiers Blender décrits dans `README.md`. Il ne dépend d'aucun nom de jeu : tout vient du `pipeline.json` du jeu.
+How an agent (Claude) edits, exports and promotes the Blender files described in `README.md`. Nothing here depends on a game name: everything comes from the game's `pipeline.json`.
 
-## Trouver la configuration
+## Finding the configuration
 
-- Le monorepo contient un `pipeline.json` par jeu : `<jeu>/scripts/blender/pipeline.json`. Le lister (`find . -path '*/scripts/blender/pipeline.json'`). S'il y en a plusieurs et que la demande ne désigne pas le jeu, demander lequel.
-- `fire_blender.config.load()` donne les chemins. Avec la configuration actuelle :
-  - **Fichiers de référence** : `modeling/library/assets-kit.blend` et `modeling/projects/<jeu>/<jeu>.blend`.
-  - **Copies de travail** : les mêmes chemins sous `modeling-wip/`.
-  - **Textures de la librairie** : `textures` (palette.png, screens.png, atlas.png, atlas-emissive.png).
-  - **Scripts du jeu** : `scripts` associe un rôle à un `fichier.py:fonction` (`export`, `navmesh`, `atlas`, `preview`).
+- The monorepo has one `pipeline.json` per game: `<game>/scripts/blender/pipeline.json`. List them (`find . -path '*/scripts/blender/pipeline.json'`). If there are several and the request does not name the game, ask which one.
+- `fire_blender.config.load()` resolves the paths. With the current configuration:
+  - **Reference files**: `modeling/library/assets-kit.blend` and `modeling/projects/<game>/<game>.blend`.
+  - **Working copies**: the same paths under `modeling-wip/`.
+  - **Library textures**: `textures` (palette.png, screens.png, atlas.png, atlas-emissive.png).
+  - **Game scripts**: `scripts` maps a role to a `file.py:function` (`export`, `navmesh`, `atlas`, `preview`).
 
-## Règles
+## Rules
 
-- **Ne jamais écrire dans `modeling/`** (librairie, projets, textures), sauf lors d'une promotion demandée explicitement par l'utilisateur.
-- Toutes les modifications se font dans `modeling-wip/`, et l'agent peut y enregistrer librement. Il ne crée aucune copie datée.
-- **Ne jamais sauvegarder le Blender ouvert de l'utilisateur.**
-- Dans le code, ne toucher qu'aux sorties de l'export et au pipeline :
-  - les sorties : `.glb`, navmeshes, textures du jeu, dossier du code généré ;
-  - le pipeline : `fire-engine/tools/blender/**` et `<jeu>/scripts/blender/**`.
-- Ne jamais retoucher le code généré à la main : modifier un modèle (`templates/`) ou un script, puis réexporter. Mettre à jour le README concerné dans la même passe. Ne rien commiter.
-- Respecter les conventions de modélisation :
-  - palette unique sur l'atlas, low poly, flat shading, origine au sol, objets muraux face à −Y ;
-  - chaque nouvel asset va dans `assets-kit.blend` (scène `Assets`, rangée de sa catégorie), est marqué comme asset, rangé dans un catalogue et doté d'un aperçu ;
-  - les projets n'utilisent que des copies d'assets dont les données sont liées depuis la librairie (outil `asset(nom)` du projet) ;
-  - mettre à jour le navmesh dès que les surfaces praticables changent.
+- **Never write into `modeling/`** (library, projects, textures), except during a promotion the user explicitly asked for.
+- Every change happens in `modeling-wip/`, where the agent may save freely. It never creates dated copies.
+- **Never save the user's open Blender session.**
+- In the code, only touch the export outputs and the pipeline:
+  - outputs: `.glb`, navmeshes, game textures, generated code folder;
+  - pipeline: `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`.
+- Never edit generated code by hand: change a template (`templates/`) or a script, then re-export. Update the relevant README in the same pass. Never commit.
+- Follow the modeling conventions:
+  - single palette on the atlas, low poly, flat shading, origin on the floor, wall-mounted objects facing −Y;
+  - every new asset goes into `assets-kit.blend` (scene `Assets`, in its category's row), is marked as an asset, filed in a catalog and given a preview;
+  - projects only use copies of assets whose data is linked from the library (the project's `asset(name)` tool);
+  - update the navmesh as soon as walkable surfaces change.
 
-## Copies de travail (`modeling-wip/`)
+## Working copies (`modeling-wip/`)
 
-`modeling-wip/.wip.json` mémorise l'état des originaux au moment où chaque copie a été créée :
+`modeling-wip/.wip.json` records the state of the originals when each copy was created:
 
 ```json
 {
 	"library/assets-kit.blend": { "sha256": "…", "mtime": 0 },
-	"projects/<jeu>/<jeu>.blend": { "sha256": "…", "mtime": 0 }
+	"projects/<game>/<game>.blend": { "sha256": "…", "mtime": 0 }
 }
 ```
 
-**Au début d'une tâche** : le projet est lié à la librairie par un chemin relatif. Les copies de travail forment donc toujours un ensemble complet, avec le projet du jeu, la librairie et ses textures.
+**At the start of a task**: the project links to the library through a relative path, so the working copies always form a complete set: the game project, the library and its textures.
 
-1. **Pas de copie** : copier ces originaux vers `modeling-wip/` sur la machine de l'utilisateur (`device_bash`, `cp -p`), puis noter leur `sha256` dans `.wip.json`.
-2. **Les copies existent et les originaux n'ont pas changé** (mêmes `sha256`) : continuer sur les copies.
-3. **Un original a changé depuis la création de sa copie** : prévenir l'utilisateur et lui demander s'il faut repartir des originaux (en perdant les copies) ou continuer sur les copies.
+1. **No copy**: copy these originals into `modeling-wip/` on the user's machine (`cp -p`), then record their `sha256` in `.wip.json`.
+2. **Copies exist and the originals are unchanged** (same `sha256`): keep working on the copies.
+3. **An original changed since its copy was created**: warn the user and ask whether to restart from the originals (losing the copies) or keep working on the copies.
 
-Si le Blender de l'utilisateur est ouvert (outil MCP Blender), vérifier quel fichier y est ouvert. Si c'est une copie de travail, lui demander de la fermer ou de ne plus la modifier pendant la tâche, sinon l'un écraserait l'autre.
+If the user's Blender is open (Blender MCP tool), check which file is open. If it is a working copy, ask them to close it or stop editing it during the task; otherwise one would overwrite the other.
 
-## Exécution sans interface (espace cloud de l'agent)
+## Local execution (agent running on the user's machine)
 
-1. **Installer `bpy`** à la version de Blender de l'utilisateur, si ce n'est pas déjà fait. La version se lit avec l'outil MCP (`bpy.app.version_string`) ou dans l'en-tête du `.blend`.
+When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` are needed: Blender 5.3.1 is installed (`/opt/homebrew/bin/blender`).
+
+- Run Blender headless on the working copy, with a script stored outside the repository (scratchpad):
+
+  ```bash
+  blender -b <assets>/modeling-wip/projects/<game>/<game>.blend -P script.py -- <arguments> 2>&1 | grep -E "^@@|Error|Traceback"
+  ```
+
+  In the script, prefix report lines with `@@` so Blender's output can be filtered. Arguments after `--` are in `sys.argv`.
+
+- Run the game scripts with `exec(compile(open(p).read(), p, "exec"), {"__file__": p, "__name__": "x"})`, as below.
+- Before `bpy.ops.wm.save_mainfile()`, set `bpy.context.preferences.filepaths.save_version = 0` so no `.blend1` is created.
+- The export writes straight into the game. Then run `oxfmt` on the generated code folder and `bun run build` in the game.
+- To place objects, mimic `asset(name)` from `ship_tools.py`: link the object from the library (`bpy.data.libraries.load(lib.filepath, link=True, relative=True)`), then copy it.
+
+## Headless execution (agent's cloud workspace)
+
+1. **Install `bpy`** matching the user's Blender version, if not done yet. Read the version through the MCP tool (`bpy.app.version_string`) or from the `.blend` header.
 
    ```bash
    uv venv --python 3.13 ~/bpyenv && uv pip install --python ~/bpyenv/bin/python bpy==5.3.1
    ```
 
-   Les paquets n'existent qu'en x86_64 : le shell de la machine de l'utilisateur, en ARM, ne convient pas.
+   Packages only exist for x86_64: the user's ARM machine shell is not suitable.
 
-2. **Reconstituer un miroir** : `~/work/<racine>/` reproduit les chemins relatifs entre `assets/` et `code/`, pour que `pipeline.json` et les liens relatifs restent valides. Y copier avec `device_stage_files` :
-   - les copies de travail (projet, librairie, textures de la librairie) ;
-   - `fire-engine/tools/blender/**` et `<jeu>/scripts/blender/**` ;
-   - les sorties actuelles du jeu, pour que l'export puisse détecter ce qui change : `.glb`, navmeshes, textures du jeu, dossier du code généré avec son `.generated.json`.
+2. **Rebuild a mirror**: `~/work/<root>/` reproduces the relative paths between `assets/` and `code/`, so `pipeline.json` and the relative links stay valid. Copy into it with `device_stage_files`:
+   - the working copies (project, library, library textures);
+   - `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`;
+   - the game's current outputs, so the export can detect what changes: `.glb`, navmeshes, game textures, generated code folder with its `.generated.json`.
 
-   Garder les `mtimeMs` renvoyés : ils serviront à réécrire ces fichiers.
+   Keep the returned `mtimeMs`: they are needed to write these files back.
 
-3. **Lancer Python** avec `-I`, depuis un script qui ne masque pas de module standard. Ouvrir le `.blend` avec `bpy.ops.wm.open_mainfile`, puis exécuter les scripts du jeu (`exec(compile(open(p).read(), p, "exec"), {"__file__": p, "__name__": "x"})`).
-4. **Enregistrer** les copies modifiées avec `bpy.ops.wm.save_mainfile()`. Supprimer les `.blend1` produits dans le miroir.
-5. **Renvoyer sur la machine**, avec `device_commit_files` :
-   - les copies de travail vers `modeling-wip/` ;
-   - les seules sorties modifiées (le rapport de l'export les liste).
+3. **Run Python** with `-I`, from a script that does not shadow a standard module. Open the `.blend` with `bpy.ops.wm.open_mainfile`, then run the game scripts (`exec(compile(open(p).read(), p, "exec"), {"__file__": p, "__name__": "x"})`).
+4. **Save** the modified copies with `bpy.ops.wm.save_mainfile()`. Delete the `.blend1` files produced in the mirror.
+5. **Send back to the machine** with `device_commit_files`:
+   - the working copies into `modeling-wip/`;
+   - only the modified outputs (the export report lists them).
 
-   Un fichier existant n'est remplacé qu'avec son `expectedMtimeMs`. Écrire depuis `/mnt/user-data/outputs/`.
+   An existing file is only replaced with its `expectedMtimeMs`. Write from `/mnt/user-data/outputs/`.
 
-6. **Vérifier sur la machine** (`device_bash`, outils dans `$HOME/tscheck` : typescript, oxfmt, oxlint) :
-   - `oxfmt` sur le dossier du code généré, `tsc --noEmit -p tsconfig.json` dans le jeu, `oxlint` ;
-   - `git status --short` ne doit montrer que les fichiers attendus.
+6. **Check on the machine** (`device_bash`, tools in `$HOME/tscheck`: typescript, oxfmt, oxlint):
+   - `oxfmt` on the generated code folder, `tsc --noEmit -p tsconfig.json` in the game, `oxlint`;
+   - `git status --short` must only show the expected files.
 
-Les rendus d'aperçu (`preview`) se font dans le miroir. Les regarder, puis les envoyer à l'utilisateur. Un aperçu par modification visible suffit.
+Preview renders (`preview`) happen in the mirror. Look at them, then send them to the user. One preview per visible change is enough.
 
-### Économie de tokens
+### Saving tokens
 
-- Ne lire que les README et les rapports compacts des scripts, jamais les `.glb` ni le code généré en entier.
-- Ne jamais afficher les sorties de Blender : filtrer (`grep`) sur les lignes de résultat et d'erreur.
-- Une image coûte cher : un aperçu par modification visible, pas à chaque étape.
+- Only read the READMEs and the scripts' compact reports, never `.glb` files or the whole generated code.
+- Never print Blender's output: filter (`grep`) for result and error lines.
+- Images are expensive: one preview per visible change, not one per step.
 
-## Promotion (copie de travail -> original)
+## Promotion (working copy -> original)
 
-Uniquement sur demande explicite de l'utilisateur. L'ensemble (projet, librairie et textures) est promu en même temps, pour que les liens restent cohérents. On ne copie que les fichiers qui diffèrent de leur original.
+Only when the user explicitly asks. The whole set (project, library and textures) is promoted together so links stay consistent. Only files that differ from their original are copied.
 
-1. Vérifier que le `sha256` actuel de chaque original est égal à celui de `.wip.json`. Sinon, s'arrêter et expliquer.
-2. Vérifier avec l'outil MCP que le Blender de l'utilisateur n'a pas l'original ouvert avec des modifications non sauvegardées. Sinon, lui demander de sauvegarder ou de fermer.
-3. Sur la machine, avec `cp` :
-   - original -> `<original>.blend1`, la seule sauvegarde, remplacée à chaque promotion ;
-   - copie -> original ;
-   - pour la librairie, faire de même avec ses textures.
-4. Mettre à jour `.wip.json` avec le nouvel état de l'original. La copie reste en place et devient le point de départ de la suite.
-5. Si l'original est ouvert dans Blender, demander à l'utilisateur de le recharger (File > Revert).
+1. Check that each original's current `sha256` equals the one in `.wip.json`. Otherwise stop and explain.
+2. Check through the MCP tool that the user's Blender does not have the original open with unsaved changes. Otherwise ask them to save or close it.
+3. On the machine, with `cp`:
+   - original -> `<original>.blend1`, the only backup, replaced at each promotion;
+   - copy -> original;
+   - do the same for the library's textures.
+4. Update `.wip.json` with the original's new state. The copy stays in place and becomes the starting point for what follows.
+5. If the original is open in Blender, ask the user to reload it (File > Revert).

@@ -1,9 +1,13 @@
-import type { ThreeElements } from '@react-three/fiber'
+import type { GroupProps } from '@david-urvoy/fire-engine'
 
-export type RoomProps = ThreeElements['group'] & {
+export type RoomProps = GroupProps & {
 	ceiling?: boolean
 }
 
 export type {{levelType}} = {{levelUnion}}
 
 export type NavMeshLevel = {{navmeshUnion}}
+
+{{zoneTypes}}
+
+export type {{interior}}Zone = {{zoneUnion}}

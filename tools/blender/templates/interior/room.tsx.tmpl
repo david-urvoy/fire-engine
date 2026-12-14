@@ -1,3 +1,4 @@
+import { {{engineImports}} } from '@david-urvoy/fire-engine'
 import { useGLTF } from '@react-three/drei'
 import { CuboidCollider } from '@react-three/rapier'
 import type { Mesh } from 'three'
@@ -5,7 +6,7 @@ import type { Mesh } from 'three'
 import filepath from '{{modelsAlias}}/{{file}}.glb?url'
 
 import { use{{interior}}Material } from '../{{interiorFile}}.material'
-import type { RoomProps } from '../{{interiorFile}}.types'
+import type { {{typeImports}} } from '../{{interiorFile}}.types'
 
 export type {{component}}PointsOfInterest = never
 
@@ -15,20 +16,22 @@ type GLTFResult = {
 	}
 }
 
-{{#ceiling}}export function {{component}}({ ceiling = false, ...props }: RoomProps) {
-{{^ceiling}}export function {{component}}(props: RoomProps) {
+export function {{component}}({{params}}) {
 	const { nodes } = useGLTF(filepath) as unknown as GLTFResult
 {{#glass}}	const { material, glass } = use{{interior}}Material()
 {{^glass}}	const { material } = use{{interior}}Material()
 
 	return (
-		<group {...props} dispose={null}>
+{{#shared}}		<Zone id={zone} {...props} dispose={null}>
+{{^shared}}		<Zone<{{interior}}Zone> id="{{zoneId}}" {...props} dispose={null}>
+{{#sensor}}			{{sensor}}
+{{#sensor}}
 			{{colliders}}
 
 			<mesh castShadow receiveShadow geometry={nodes.{{component}}.geometry} material={material} />
 {{#glass}}			<mesh geometry={nodes.{{component}}Glass.geometry} material={glass} />
 {{#ceiling}}			<mesh geometry={nodes.{{component}}Ceiling.geometry} material={material} visible={ceiling} />
-		</group>
+		</Zone>
 	)
 }
 
