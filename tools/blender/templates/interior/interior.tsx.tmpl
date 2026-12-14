@@ -11,7 +11,7 @@ import {
 	{{rooms}}
 } from './rooms'
 import { {{interior}}MaterialProvider } from './{{interiorFile}}.material'
-import type { NavMeshLevel } from './{{interiorFile}}.types'
+import type { {{levelType}}, NavMeshLevel } from './{{interiorFile}}.types'
 
 type NavMeshGLTFResult = {
 	nodes: {
@@ -24,11 +24,19 @@ const navmeshes = {
 } as const satisfies Record<NavMeshLevel, string>
 
 type {{interior}}Props = ThreeElements['group'] & {
+	/** Only this {{levelProp}} is mounted (visuals, colliders, zones); all of them when omitted. */
+	{{levelProp}}?: {{levelType}}
+	/** Defaults to the mounted {{levelProp}}'s navmesh. */
 	navMesh?: NavMeshLevel
 	ceilings?: boolean
 }
 
-export function {{interior}}({ navMesh = '{{defaultNavmesh}}', ceilings = false, ...props }: {{interior}}Props) {
+export function {{interior}}({
+	{{levelProp}},
+	navMesh = {{levelProp}} ?? '{{defaultNavmesh}}',
+	ceilings = false,
+	...props
+}: {{interior}}Props) {
 	return (
 		<{{interior}}MaterialProvider>
 			<group {...props} dispose={null}>

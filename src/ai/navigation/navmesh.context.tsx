@@ -8,13 +8,31 @@ type NavMeshContextValue = {
 
 const NavMeshContext = createContext<NavMeshContextValue | null>(null)
 
+declare module 'yuka/src/navigation/navmesh/NavMeshLoader' {
+	/** Read by Yuka's loader but missing from `@types/yuka`. */
+	interface NavMeshLoaderOptions {
+		mergeConvexRegions?: boolean
+	}
+}
+
 const navMeshCache = new Map<string, Promise<NavMesh>>()
+
+/**
+ * Yuka's convex region merge never ends on some navmeshes (starship's lower deck): once two
+ * regions sharing several edges are merged, it still tries to merge the merged region with
+ * itself and breaks its edge loop. Regions stay the mesh's triangles.
+ */
+const LOADER_OPTIONS = { mergeConvexRegions: false }
 
 export function NavMeshProvider({ children }: PropsWithChildren) {
 	const [source, setNavMeshSource] = useState<string | null>(null)
 
 	const navMesh = source
-		? use(navMeshCache.getOrInsertComputed(source, () => new NavMeshLoader().load(source)))
+		? use(
+				navMeshCache.getOrInsertComputed(source, () =>
+					new NavMeshLoader().load(source, LOADER_OPTIONS),
+				),
+			)
 		: undefined
 
 	return (

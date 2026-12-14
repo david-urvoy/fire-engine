@@ -103,6 +103,7 @@ def generate(cfg, rooms, connectors, placements):
                                            glassColor=cfg.glass_color, glassOpacity=three.num(cfg.glass_opacity))
     files[f"{base}.types.ts"] = types_ts(cfg, zones)
     files[f"{base}.tsx"] = interior_tsx(cfg, placements, zones)
+    files[f"{base}.placements.ts"] = placements_ts(cfg, placements, zones)
     files["index.ts"] = render("index.ts.tmpl", **_common(cfg))
     manifest_path = os.path.join(cfg.code_dir, MANIFEST)
     try:
@@ -211,9 +212,23 @@ def interior_tsx(cfg, placements, zones):
                   rooms=[f"{r}," for r in rooms],
                   navmeshEntries=[f"{l}: {variable(l)}," for l in navmeshes],
                   defaultNavmesh=cfg.default_navmesh or navmeshes[0],
-                  levelElements=[fragment("level-element.tsx.tmpl", component=level_component(l)) for l in cfg.levels],
+                  levelElements=[fragment("level-element.tsx.tmpl", component=level_component(l), levelId=l.lower(),
+                                          levelProp=camel(cfg.level_type)) for l in cfg.levels],
+                  levelType=pascal(cfg.level_type), levelProp=camel(cfg.level_type),
                   levels="\n\n".join(blocks),
                   navmeshPreload=", ".join(variable(l) for l in navmeshes))
+
+
+def placements_ts(cfg, placements, zones):
+    used, lines = {}, []
+    for level in cfg.levels:
+        for room, x, y, z, rz in placements[level]:
+            index = used[room] = used.get(room, -1) + 1
+            lines.append(fragment("zone-placement.ts.tmpl", zone=zones[room][index], levelProp=camel(cfg.level_type),
+                                  level=level.lower(), position=", ".join(three.position(x, y, z)),
+                                  rotation=three.rotation_y(rz) or "0"))
+    return render("placements.ts.tmpl", **_common(cfg), levelType=pascal(cfg.level_type),
+                  levelProp=camel(cfg.level_type), interiorVariable=camel(cfg.name), placements=lines)
 
 
 def types_ts(cfg, zones):

@@ -137,9 +137,10 @@ The examples below use starship's names:
 ### Layout (`code_dir`)
 
 ```
-index.ts                     export * from './ship-interior' + export type * of the types
+index.ts                     export * from './ship-interior' and './ship-interior.placements' + export type * of the types
 ship-interior.tsx            root component             (interior.tsx.tmpl, interior-level, placement, level-element)
 ship-interior.types.ts       shared types               (types.ts.tmpl)
+ship-interior.placements.ts  room placements by zone    (placements.ts.tmpl, zone-placement.ts.tmpl)
 ship-interior.material.tsx   materials provider         (material.tsx.tmpl)
 corridors.tsx                connectors per level       (connectors.tsx.tmpl, connector-level.tsx.tmpl)
 rooms/index.ts               export * of each room, sorted (rooms-index.ts.tmpl)
@@ -218,9 +219,9 @@ export type ShipInteriorZone = BedroomZone | 'cafeteria' | … // every zone of 
 
 ### Root component (`ship-interior.tsx`)
 
-- Signature: `<Interior>({ navMesh = '<default_navmesh>', ceilings = false, ...props })`.
+- Signature: `<Interior>({ deck, navMesh = deck ?? '<default_navmesh>', ceilings = false, ...props })`. The level prop is named after `level_type` (`deck`); when set, only that level is mounted (visuals, colliders, zones), otherwise all of them.
 - It wraps everything in the materials provider, then in `<group {...props} dispose={null}>`, and renders:
-  - one component per level (`UpperDeck`…);
+  - one component per level (`UpperDeck`…), each behind `{(!deck || deck === 'upper') && …}`;
   - the selected navmesh.
 - Each level is a `<group name="upper-deck">` containing `<Corridors.Upper />` and one room instance per placement: `<Kitchen position={[x, y, z]} rotation-y={…} ceiling={ceilings} />`.
   - A room placed several times receives its zone: `<Bedroom zone="bedroom-1" … />`.
@@ -232,6 +233,11 @@ export type ShipInteriorZone = BedroomZone | 'cafeteria' | … // every zone of 
   - calls `useLoadNavMesh`;
   - shows the mesh in `hotpink` when the game's debug mode is on.
 - Navmeshes are preloaded.
+
+### Placements (`ship-interior.placements.ts`)
+
+- `export type <Interior>Placement = { deck: Deck; position: [number, number, number]; rotationY: number }` (the level key is named after `level_type`).
+- `export const <interior>Placements: Record<<Interior>Zone, <Interior>Placement>`: every room instance by zone id, with the same position and rotation as in the root component (`0` when there is no rotation), in the root group's space. Lets the game place things in a room, or reach a room of an unmounted level, without copying coordinates.
 
 ## Navmesh (`navmesh.py`)
 

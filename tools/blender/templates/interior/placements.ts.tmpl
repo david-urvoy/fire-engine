@@ -1,0 +1,12 @@
+import type { {{levelType}}, {{interior}}Zone } from './{{interiorFile}}.types'
+
+export type {{interior}}Placement = {
+	{{levelProp}}: {{levelType}}
+	/** Floor origin of the room, in the `{{interior}}` group's space. */
+	position: [number, number, number]
+	rotationY: number
+}
+
+export const {{interiorVariable}}Placements: Record<{{interior}}Zone, {{interior}}Placement> = {
+	{{placements}}
+}
