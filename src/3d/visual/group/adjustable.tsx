@@ -53,12 +53,12 @@ function AjustablePointLight({
 	name = 'Point Light',
 	position,
 	intensity: intensityInput = 1,
-	color: initialColor = new Color('white'),
+	color: initialColor = 'white',
 }: PointLightProps) {
 	const { debug } = useSnapshot(game)
 	const { intensity, color, helper } = useLight(
 		name,
-		{ intensity: intensityInput, color: initialColor },
+		{ intensity: intensityInput, color: new Color(initialColor) },
 		{ min: 0, max: 1000, step: 10 },
 	)
 

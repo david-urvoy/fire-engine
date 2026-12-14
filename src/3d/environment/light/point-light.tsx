@@ -1,11 +1,11 @@
 import { animated, type Overwrite } from '@react-spring/three'
 import type { InstanceProps, MathProps, ReactProps } from '@react-three/fiber'
 import { useEffect, useRef, type PropsWithChildren } from 'react'
-import { Color, type PointLight as PointLightType } from 'three'
+import type { ColorRepresentation, PointLight as PointLightType } from 'three'
 
 export type PointLightProps = {
 	position?: [number, number, number]
-	color?: Color
+	color?: ColorRepresentation
 	intensity?: number
 	name?: string
 } & Omit<InstanceProps<PointLightType, typeof PointLightType>, 'object'> &
@@ -14,7 +14,7 @@ export type PointLightProps = {
 export function PointLight({
 	position,
 	intensity = 1,
-	color = new Color('white'),
+	color = 'white',
 	distance = 8,
 	children,
 	...props

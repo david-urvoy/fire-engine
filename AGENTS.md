@@ -40,7 +40,8 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **`3d`**: `Visual` (clickable group: `interactable`, `interactionDistance`), `MaterialProvider` / `useTextureMaterial` (shared palette texture), lights (`PointLight`, `AmbientLight`, `StarLight`), `Grid`, `Bark` (3D speech bubble), `MergedGeometries`, `Adjustable`, `useSkinnedMeshGLTF`.
 - **`ai`** (navigation):
   - `NavMeshProvider` / `useLoadNavMesh(url)`: navmesh .glb loaded by Yuka, one active at a time.
-  - `Zone` (registers a zone) and `ZoneSensor` (sensor collider; only `console.log`s for now).
+  - `Zone` (registers a zone and provides `ZoneContext`; read it with `useZone()` -> `{ id, characters }`, `characters` being a Valtio set of the character ids inside) and `ZoneSensor` (sensor collider placed inside a `Zone`; updates `characters` and logs `<character> entered/left <zone>`, the character id comes from the rigid body's `userData.id` set by `Character`).
+  - `usePlayerInZone()`: whether the controlled character (`game.controlledCharacter`) is inside the enclosing `Zone`.
   - `PointOfInterest`: position **local to its parent**, converted to world space on mount. `PointOfInterestNavigation`, `PointOfInterestRoam` (randomly visits the free POIs of a zone).
   - `PointOfInterestRegistry`: zones -> POIs, occupations.
 - **`animation`**: `CharacterAnimation`, `useBindAnimations`.
