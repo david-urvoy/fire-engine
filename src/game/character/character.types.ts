@@ -3,4 +3,7 @@ export interface Character<Id extends string = string> {
 	firstName: string
 	lastName: string
 	age: number
+	role?: Role
 }
+
+type Role = string
