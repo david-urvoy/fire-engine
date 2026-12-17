@@ -172,11 +172,13 @@ Components of rooms no longer placed in the interior are removed from `rooms/`.
 
 ### Zones
 
-Each room instance is a navigation zone (`Zone`) with a generated id:
+Each room instance is a navigation zone (`Zone`). A placement may carry its own id as a sixth element (`(room, x, y, z, rz, 'anon-bedroom')`); otherwise the id is generated:
 
 - room placed once: its kebab-case name (`kitchen`);
-- room placed several times on a single level: numbered in placement order (`bedroom-1`, `bedroom-2`…);
+- room placed several times on a single level: numbered in placement order (`showers-1`, `showers-2`…);
 - room placed on several levels: numbered per level (`elevator-upper-1`, `elevator-middle-1`…).
+
+Ids must be unique: `generate` raises an error on a duplicate.
 
 The `ZoneSensor` box comes from the game: `generate` accepts `rooms[room] = (nodes, colliders, sensor)`, where `sensor` is a Blender box `[x0, x1, y0, y1, z0, z1]` in the room's space (or `None` for no sensor).
 
@@ -213,8 +215,8 @@ The `ZoneSensor` box comes from the game: `generate` accepts `rooms[room] = (nod
 export type RoomProps = GroupProps & { ceiling?: boolean } // fire-engine's GroupProps
 export type Deck = 'upper' | 'middle' | 'lower' // level_type and levels
 export type NavMeshLevel = Deck | 'garden' // + extra_navmeshes
-export type BedroomZone = 'bedroom-1' | 'bedroom-2' // one per room placed several times
-export type ShipInteriorZone = BedroomZone | 'cafeteria' | … // every zone of the interior
+export type ShowersZone = 'showers-1' | 'showers-2' // one per room placed several times
+export type ShipInteriorZone = ShowersZone | 'cafeteria' | … // every zone of the interior
 ```
 
 ### Root component (`ship-interior.tsx`)
@@ -224,7 +226,7 @@ export type ShipInteriorZone = BedroomZone | 'cafeteria' | … // every zone of 
   - one component per level (`UpperDeck`…), each behind `{(!deck || deck === 'upper') && …}`;
   - the selected navmesh.
 - Each level is a `<group name="upper-deck">` containing `<Corridors.Upper />` and one room instance per placement: `<Kitchen position={[x, y, z]} rotation-y={…} ceiling={ceilings} />`.
-  - A room placed several times receives its zone: `<Bedroom zone="bedroom-1" … />`.
+  - A room placed several times receives its zone: `<Showers zone="showers-1" … />`.
   - `rotation-y` is omitted when 0.
   - Multiples of 90° are written `Math.PI / 2`, `Math.PI` or `-Math.PI / 2`.
   - Other angles are written in radians.

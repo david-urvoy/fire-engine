@@ -89,7 +89,7 @@ def generate(cfg, rooms, connectors, placements):
 
     rooms : {nom de salle: (nœuds, colliders) ou (nœuds, colliders, sensor)} ;
     connectors : {niveau: (nœuds, colliders)} ;
-    placements : {niveau: [(nom de salle, x, y, z, rotation z en degrés)]} en coordonnées Blender ;
+    placements : {niveau: [(nom de salle, x, y, z, rotation z en degrés[, id de zone])]} en coordonnées Blender ;
     colliders : [(nom, boîte Blender [x0, x1, y0, y1, z0, z1])] ;
     sensor : boîte Blender du ZoneSensor de la salle (détection des entrées et sorties), ou None.
     Retourne {'written': [...], 'unchanged': n, 'removed': [...]} (chemins relatifs à code_dir).
@@ -131,14 +131,16 @@ def generate(cfg, rooms, connectors, placements):
 def zone_ids(cfg, placements):
     """{nom de salle: [identifiants de Zone]}, dans l'ordre des placements.
 
-    Une salle placée une fois a pour zone son nom en kebab-case ('kitchen'). Placée plusieurs
-    fois, ses instances sont numérotées ('bedroom-1'…), par niveau si elle est sur plusieurs
-    niveaux ('elevator-upper-1').
+    Un placement peut porter son identifiant (6e élément, ex. 'anon-bedroom'). Sinon, une salle
+    placée une fois a pour zone son nom en kebab-case ('kitchen') ; placée plusieurs fois, ses
+    instances sont numérotées ('parents-room-1'…), par niveau si elle est sur plusieurs niveaux
+    ('elevator-upper-1').
     """
-    levels = {}
+    levels, explicit = {}, {}
     for level in cfg.levels:
-        for room, *_ in placements[level]:
+        for room, *rest in placements[level]:
             levels.setdefault(room, []).append(level)
+            explicit.setdefault(room, []).append(rest[4] if len(rest) > 4 else None)
     zones = {}
     for room, where in levels.items():
         if len(where) == 1:
@@ -151,6 +153,11 @@ def zone_ids(cfg, placements):
                 counts[level] = counts.get(level, 0) + 1
                 ids.append(f"{kebab(room)}-{level.lower()}-{counts[level]}")
             zones[room] = ids
+        zones[room] = [e or z for e, z in zip(explicit[room], zones[room])]
+    every = [z for ids in zones.values() for z in ids]
+    duplicates = sorted({z for z in every if every.count(z) > 1})
+    if duplicates:
+        raise ValueError(f"identifiants de zone en double : {duplicates}")
     return zones
 
 
@@ -199,7 +206,7 @@ def interior_tsx(cfg, placements, zones):
     blocks, used = [], {}
     for level in cfg.levels:
         lines = []
-        for room, x, y, z, rz in placements[level]:
+        for room, x, y, z, rz, *_ in placements[level]:
             rotation = three.rotation_y(rz)
             index = used[room] = used.get(room, -1) + 1
             zone = f' zone="{zones[room][index]}"' if len(zones[room]) > 1 else ""
@@ -222,7 +229,7 @@ def interior_tsx(cfg, placements, zones):
 def placements_ts(cfg, placements, zones):
     used, lines = {}, []
     for level in cfg.levels:
-        for room, x, y, z, rz in placements[level]:
+        for room, x, y, z, rz, *_ in placements[level]:
             index = used[room] = used.get(room, -1) + 1
             lines.append(fragment("zone-placement.ts.tmpl", zone=zones[room][index], levelProp=camel(cfg.level_type),
                                   level=level.lower(), position=", ".join(three.position(x, y, z)),
