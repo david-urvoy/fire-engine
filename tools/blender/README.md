@@ -141,6 +141,7 @@ index.ts                     export * from './ship-interior' and './ship-interio
 ship-interior.tsx            root component             (interior.tsx.tmpl, interior-level, placement, level-element)
 ship-interior.types.ts       shared types               (types.ts.tmpl)
 ship-interior.placements.ts  room placements by zone    (placements.ts.tmpl, zone-placement.ts.tmpl)
+ship-interior.signs.ts       sign text areas, if any    (signs.ts.tmpl, sign.ts.tmpl)
 ship-interior.material.tsx   materials provider         (material.tsx.tmpl)
 corridors.tsx                connectors per level       (connectors.tsx.tmpl, connector-level.tsx.tmpl)
 rooms/index.ts               export * of each room, sorted (rooms-index.ts.tmpl)
@@ -240,6 +241,14 @@ export type ShipInteriorZone = ShowersZone | 'cafeteria' | … // every zone of 
 
 - `export type <Interior>Placement = { deck: Deck; position: [number, number, number]; rotationY: number }` (the level key is named after `level_type`).
 - `export const <interior>Placements: Record<<Interior>Zone, <Interior>Placement>`: every room instance by zone id, with the same position and rotation as in the root component (`0` when there is no rotation), in the root group's space. Lets the game place things in a room, or reach a room of an unmounted level, without copying coordinates.
+
+### Signs (`ship-interior.signs.ts`)
+
+Only generated when the game passes `signs` to `generate`: `[(level, zone, center, rz, (width, height, depth), two_sided)]` in Blender coordinates, `center` being the middle of the sign's text area and its front facing the sign's local −Y. The sign panels are ordinary meshes (the game merges them into a `.glb`); only the text is left to the game.
+
+- `export type <Interior>Sign = { zone; <levelProp>; position; rotationY; size; depth; twoSided }`: once rotated by `rotationY`, the text faces +Z, on the panel face at `depth / 2` (and on the opposite face if `twoSided`).
+- `export const <interior>Signs = [...] as const satisfies readonly <Interior>Sign[]`, and `<Interior>SignZone`, the union of the signed zones (to type the game's labels).
+- A sign whose zone does not exist raises an error. `index.ts` exports the file only when there are signs; it is deleted when there are none.
 
 ## Navmesh (`navmesh.py`)
 

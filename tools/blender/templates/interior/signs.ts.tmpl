@@ -1,0 +1,21 @@
+import type { {{levelType}}, {{interior}}Zone } from './{{interiorFile}}.types'
+
+/** A room sign: its text area is centred on `position` and faces +Z once rotated by `rotationY`. */
+export type {{interior}}Sign = {
+	zone: {{interior}}Zone
+	{{levelProp}}: {{levelType}}
+	position: readonly [number, number, number]
+	rotationY: number
+	/** Width and height of the text area, in metres. */
+	size: readonly [number, number]
+	/** Panel thickness: the text sits on its faces, at ±depth / 2. */
+	depth: number
+	/** Text on both faces (hanging sign) or on the +Z face only (wall sign). */
+	twoSided: boolean
+}
+
+export const {{interiorVariable}}Signs = [
+	{{signs}}
+] as const satisfies readonly {{interior}}Sign[]
+
+export type {{interior}}SignZone = (typeof {{interiorVariable}}Signs)[number]['zone']

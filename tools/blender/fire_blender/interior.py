@@ -80,7 +80,7 @@ def export_navmesh(cfg, level, mesh):
 MANIFEST = ".generated.json"
 
 
-def generate(cfg, rooms, connectors, placements):
+def generate(cfg, rooms, connectors, placements, signs=()):
     """Écrit le code de l'intérieur et supprime les composants de salles obsolètes.
 
     Seuls les fichiers dont le contenu généré a changé sont réécrits : `.generated.json` garde
@@ -91,7 +91,9 @@ def generate(cfg, rooms, connectors, placements):
     connectors : {niveau: (nœuds, colliders)} ;
     placements : {niveau: [(nom de salle, x, y, z, rotation z en degrés[, id de zone])]} en coordonnées Blender ;
     colliders : [(nom, boîte Blender [x0, x1, y0, y1, z0, z1])] ;
-    sensor : boîte Blender du ZoneSensor de la salle (détection des entrées et sorties), ou None.
+    sensor : boîte Blender du ZoneSensor de la salle (détection des entrées et sorties), ou None ;
+    signs : [(niveau, id de zone, centre de la zone de texte (x, y, z), rotation z en degrés,
+    (largeur, hauteur, épaisseur), deux faces ?)] en coordonnées Blender, face avant vers -Y local.
     Retourne {'written': [...], 'unchanged': n, 'removed': [...]} (chemins relatifs à code_dir).
     """
     base = kebab(cfg.name)
@@ -104,7 +106,10 @@ def generate(cfg, rooms, connectors, placements):
     files[f"{base}.types.ts"] = types_ts(cfg, zones)
     files[f"{base}.tsx"] = interior_tsx(cfg, placements, zones)
     files[f"{base}.placements.ts"] = placements_ts(cfg, placements, zones)
-    files["index.ts"] = render("index.ts.tmpl", **_common(cfg))
+    signs_file = f"{base}.signs.ts"
+    if signs:
+        files[signs_file] = signs_ts(cfg, signs, zones)
+    files["index.ts"] = render("index.ts.tmpl", **_common(cfg), signs=bool(signs))
     manifest_path = os.path.join(cfg.code_dir, MANIFEST)
     try:
         with open(manifest_path, encoding="utf-8") as f:
@@ -119,6 +124,9 @@ def generate(cfg, rooms, connectors, placements):
             write(path, text)
             written.append(rel)
     removed = []
+    if not signs and os.path.exists(os.path.join(cfg.code_dir, signs_file)):
+        os.remove(os.path.join(cfg.code_dir, signs_file))
+        removed.append(signs_file)
     rooms_dir = os.path.join(cfg.code_dir, "rooms")
     for f in sorted(os.listdir(rooms_dir)):
         if f.endswith(".tsx") and f"rooms/{f}" not in files:
@@ -236,6 +244,20 @@ def placements_ts(cfg, placements, zones):
                                   rotation=three.rotation_y(rz) or "0"))
     return render("placements.ts.tmpl", **_common(cfg), levelType=pascal(cfg.level_type),
                   levelProp=camel(cfg.level_type), interiorVariable=camel(cfg.name), placements=lines)
+
+
+def signs_ts(cfg, signs, zones):
+    known = {z for ids in zones.values() for z in ids}
+    lines = []
+    for level, zone, (x, y, z), rz, (w, h, d), two_sided in signs:
+        if zone not in known:
+            raise ValueError(f"panneau : zone inconnue {zone!r}")
+        lines.append(fragment("sign.ts.tmpl", zone=zone, levelProp=camel(cfg.level_type), level=level.lower(),
+                              position=", ".join(three.position(x, y, z)), rotation=three.rotation_y(rz) or "0",
+                              size=f"{three.num(w)}, {three.num(h)}", depth=three.num(d),
+                              twoSided="true" if two_sided else "false"))
+    return render("signs.ts.tmpl", **_common(cfg), levelType=pascal(cfg.level_type), levelProp=camel(cfg.level_type),
+                  interiorVariable=camel(cfg.name), signs=lines)
 
 
 def types_ts(cfg, zones):
