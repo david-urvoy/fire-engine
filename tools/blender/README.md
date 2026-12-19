@@ -172,7 +172,7 @@ Components of rooms no longer placed in the interior are removed from the refere
 
 ### Zones
 
-Each room instance is a navigation zone (`Zone`). A placement may carry its own id as a sixth element (`(room, x, y, z, rz, 'anon-bedroom')`); otherwise the id is generated:
+Each room instance is a navigation zone (`Zone`). A placement may carry its own id as a sixth element (`(room, x, y, z, rz, 'showers-north')`); otherwise the id is generated:
 
 - room placed once: its kebab-case name (`kitchen`);
 - room placed several times on a single level: numbered in placement order (`showers-1`, `showers-2`…);
