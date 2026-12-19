@@ -7,7 +7,7 @@ This folder holds the pipeline from Blender models to a React Three Fiber game:
 - merged `.glb` files (one draw call per material);
 - Rapier colliders;
 - Yuka-compatible navmeshes;
-- generated TSX import code.
+- a reference R3F code, to carry over by hand into the game's hand-written components.
 
 This folder is tooling. It runs inside Blender, with or without UI (`bpy`). It is neither imported by the runtime nor published with the package.
 
@@ -76,10 +76,10 @@ tools/blender/
     three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers
     gltf.py                merges objects per material, silent export without materials
     navmesh.py             navmesh of merged rectangles with shared vertices (Yuka)
-    interior.py            exports an interior + generates code from the templates
+    interior.py            exports an interior + writes its reference code from the templates
     preview.py             headless preview render (Cycles CPU)
     atlas.py               palette + screens atlas and emission map
-  templates/interior/      templates of the generated code (the code format lives here)
+  templates/interior/      templates of the reference code (its format lives here)
 ```
 
 ## Running
@@ -102,7 +102,7 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
 
 - **Positions**: world positions are recomputed by `boxes.world_matrix` from each object's and its parents' transforms. They do not rely on `matrix_world`, which Blender does not update for hidden objects (ceilings, cutaway walls) or objects created headless.
 - **Logs**: the glTF exporter's messages are silenced.
-- **Only changed files**: a `.glb` is only replaced when its content changes. For code, `.generated.json` keeps the hash of each file's last generation; a file is only rewritten when the generated code changes, so the game can reformat it (oxfmt) without it being seen as modified.
+- **Only changed files**: a `.glb` is only replaced when its content changes. The reference code is only rewritten when it changes (see [Reference code](#reference-code)); the game's code is never written.
 - **No trace in the `.blend`**: temporary scenes, meshes, cameras and lights are deleted after use.
 
 ## .glb files
@@ -117,39 +117,37 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
 - Content: no material or texture, the game applies its own. Attributes: `POSITION`, `NORMAL` and `TEXCOORD_0` (atlas UVs). The game's export script copies the library atlas into the game (`game_textures`).
 - Objects whose name starts with a `skip_visual` prefix are not exported (e.g. door leaves).
 
-## Generated code
+## Reference code
 
-The code format lives in `templates/interior/`. To change it, edit the relevant template and re-run the export: generated files are never edited by hand.
+The game's code is **written by hand** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type) and the export never writes into it. `generate` writes a **reference** version of that code into `code_dir`, a folder outside the game's sources (starship: `.generated/ship-interior/`, ignored by git and outside `tsconfig`):
 
-Template syntax:
+- After a change in the `.blend`, the export's report lists the reference files that changed (`.generated.json` keeps the hash of each file's last generation).
+- Format the reference the same way as the game (`oxfmt --ignore-path=<empty file> .generated/ship-interior`, since the folder is git-ignored), compare it with the game's code (`diff -r`), and carry over **by hand, only what changed** (a collider, a sensor, a placement, a new room…). Never copy reference files over the game's code: they do not contain the game's own additions.
+- On the day both match, the formatted reference and the game's code are identical, except for the files that only exist in the game (starship: `room-signs.tsx`).
+
+The format lives in `templates/interior/`. Template syntax:
 
 - `{{key}}` is replaced by its value.
 - A line containing only `{{key}}` whose value is a list becomes one line per item, with the line's indentation.
 - A line prefixed with `{{#key}}` is kept only if the value is truthy; with `{{^key}}`, only if it is falsy.
 
-Files are emitted with tab indentation. The game then runs its formatter on them.
-
-The examples below use starship's names:
-
-- `name="ShipInterior"`, `level_type="Deck"`, `connectors="Corridors"`;
-- levels `Upper`, `Middle` and `Lower`, plus the `garden` navmesh.
+The examples below use starship's names: `name="ShipInterior"`, `level_type="Deck"`, `connectors="Corridors"`, levels `Upper`, `Middle` and `Lower`, plus the `garden` navmesh.
 
 ### Layout (`code_dir`)
 
 ```
-index.ts                     export * from './ship-interior' and './ship-interior.placements' + export type * of the types
+index.ts                     export * from './<sign_module>' (when there are signs), './ship-interior', './ship-interior.placements' + export type * of the types
 ship-interior.tsx            root component             (interior.tsx.tmpl, interior-level, placement, level-element)
 ship-interior.types.ts       shared types               (types.ts.tmpl)
 ship-interior.placements.ts  room placements by zone    (placements.ts.tmpl, zone-placement.ts.tmpl)
-ship-interior.signs.ts       sign text areas, if any    (signs.ts.tmpl, sign.ts.tmpl)
 ship-interior.material.tsx   materials provider         (material.tsx.tmpl)
 corridors.tsx                connectors per level       (connectors.tsx.tmpl, connector-level.tsx.tmpl)
 rooms/index.ts               export * of each room, sorted (rooms-index.ts.tmpl)
-rooms/<kebab>.tsx            one component per room type (room.tsx.tmpl, collider.tsx.tmpl, zone-sensor.tsx.tmpl)
+rooms/<kebab>.tsx            one component per room type (room.tsx.tmpl, collider.tsx.tmpl, zone-sensor.tsx.tmpl, sign-slot.tsx.tmpl)
 .generated.json              hashes of the last generation
 ```
 
-Components of rooms no longer placed in the interior are removed from `rooms/`.
+Components of rooms no longer placed in the interior are removed from the reference's `rooms/`.
 
 ### Room component (`rooms/<kebab>.tsx`)
 
@@ -165,11 +163,12 @@ Components of rooms no longer placed in the interior are removed from `rooms/`.
   - room placed several times: `<Zone id={zone}>`.
 
   It contains:
-  1. the room's `ZoneSensor`, if the game provides its box (`<ZoneSensor name="zone_sensor" … />`, template `zone-sensor.tsx.tmpl`);
+  1. the room's `ZoneSensor`, if the game provides its box;
   2. the colliders;
   3. the opaque mesh (`castShadow receiveShadow`);
   4. the glass;
-  5. the ceiling.
+  5. the ceiling;
+  6. its signs, if any: `<<sign_component> zone position rotationY size depth twoSided />` (see [Signs](#signs)).
 
 ### Zones
 
@@ -181,7 +180,7 @@ Each room instance is a navigation zone (`Zone`). A placement may carry its own 
 
 Ids must be unique: `generate` raises an error on a duplicate.
 
-The `ZoneSensor` box comes from the game: `generate` accepts `rooms[room] = (nodes, colliders, sensor)`, where `sensor` is a Blender box `[x0, x1, y0, y1, z0, z1]` in the room's space (or `None` for no sensor).
+`generate(cfg, rooms, connectors, placements)` takes `rooms[room] = (nodes, colliders[, sensor[, signs]])`, where `sensor` is a Blender box `[x0, x1, y0, y1, z0, z1]` in the room's space (or `None` for no sensor).
 
 ### Colliders
 
@@ -218,6 +217,7 @@ export type Deck = 'upper' | 'middle' | 'lower' // level_type and levels
 export type NavMeshLevel = Deck | 'garden' // + extra_navmeshes
 export type ShowersZone = 'showers-1' | 'showers-2' // one per room placed several times
 export type ShipInteriorZone = ShowersZone | 'cafeteria' | … // every zone of the interior
+export type ShipInteriorSignZone = ShowersZone | 'cafeteria' | … // zones of the rooms with signs (only when there are signs)
 ```
 
 ### Root component (`ship-interior.tsx`)
@@ -242,13 +242,11 @@ export type ShipInteriorZone = ShowersZone | 'cafeteria' | … // every zone of 
 - `export type <Interior>Placement = { deck: Deck; position: [number, number, number]; rotationY: number }` (the level key is named after `level_type`).
 - `export const <interior>Placements: Record<<Interior>Zone, <Interior>Placement>`: every room instance by zone id, with the same position and rotation as in the root component (`0` when there is no rotation), in the root group's space. Lets the game place things in a room, or reach a room of an unmounted level, without copying coordinates.
 
-### Signs (`ship-interior.signs.ts`)
+### Signs
 
-Only generated when the game passes `signs` to `generate`: `[(level, zone, center, rz, (width, height, depth), two_sided)]` in Blender coordinates, `center` being the middle of the sign's text area and its front facing the sign's local −Y. The sign panels are ordinary meshes (the game merges them into a `.glb`); only the text is left to the game.
+A room carries its signs: `rooms[room]`'s fourth element, `[(center, rz, (width, height, depth), two_sided)]` in the room's Blender space, `center` being the middle of the sign's text area and its front facing the sign's local −Y. The sign panels are ordinary meshes of the room (exported in its `.glb`); only their content (text…) is left to the game. Every instance of a room therefore has the same signs, in its own zone.
 
-- `export type <Interior>Sign = { zone; <levelProp>; position; rotationY; size; depth; twoSided }`: once rotated by `rotationY`, the text faces +Z, on the panel face at `depth / 2` (and on the opposite face if `twoSided`).
-- `export const <interior>Signs = [...] as const satisfies readonly <Interior>Sign[]`, and `<Interior>SignZone`, the union of the signed zones (to type the game's labels).
-- A sign whose zone does not exist raises an error. `index.ts` exports the file only when there are signs; it is deleted when there are none.
+The room components render `<<sign_component> zone={…} position={[…]} rotationY={…} size={[w, h]} depth={…} twoSided={…} />`, imported from `../<sign_module>` (`InteriorConfig.sign_component` and `sign_module`, default `RoomSign` and `room-signs`): that file is not part of the reference, the game writes it (starship: `RoomSign` places a group at the text area, which faces +Z, and draws the zone's label in it).
 
 ## Navmesh (`navmesh.py`)
 

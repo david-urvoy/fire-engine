@@ -17,9 +17,9 @@ How an agent (Claude) edits, exports and promotes the Blender files described in
 - Every change happens in `modeling-wip/`, where the agent may save freely. It never creates dated copies.
 - **Never save the user's open Blender session.**
 - In the code, only touch the export outputs and the pipeline:
-  - outputs: `.glb`, navmeshes, game textures, generated code folder;
+  - outputs: `.glb`, navmeshes, game textures, the reference code folder (starship: `.generated/ship-interior/`, git-ignored);
   - pipeline: `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`.
-- Never edit generated code by hand: change a template (`templates/`) or a script, then re-export. Update the relevant README in the same pass. Never commit.
+- **The game's code is written by hand and the export never writes into it** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type). The export writes a reference version of that code outside the sources. After an export whose report lists changed reference files, format the reference, `diff -r` it against the game's code, and edit the game's components by hand, **only where needed**, after reading them: never copy reference files over the game's code, never rewrite a component wholesale. Before any export, check `git status` of the game's code and ask if it has uncommitted changes the update could touch. Update the relevant README in the same pass. Never commit.
 - Follow the modeling conventions:
   - single palette on the atlas, low poly, flat shading, origin on the floor, wall-mounted objects facing −Y;
   - every new asset goes into `assets-kit.blend` (scene `Assets`, in its category's row), is marked as an asset, filed in a catalog and given a preview;
@@ -59,7 +59,7 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
 
 - Run the game scripts with `exec(compile(open(p).read(), p, "exec"), {"__file__": p, "__name__": "x"})`, as below.
 - Before `bpy.ops.wm.save_mainfile()`, set `bpy.context.preferences.filepaths.save_version = 0` so no `.blend1` is created.
-- The export writes straight into the game. Then run `oxfmt` on the generated code folder and `bun run build` in the game.
+- The export writes the `.glb`, navmeshes and textures straight into the game, and the reference code into its git-ignored folder. Carry over the code changes by hand (see the rules above), then run `oxfmt` on the touched files and `bun run build` in the game.
 - To place objects, mimic `asset(name)` from `ship_tools.py`: link the object from the library (`bpy.data.libraries.load(lib.filepath, link=True, relative=True)`), then copy it.
 
 ## Headless execution (agent's cloud workspace)
@@ -75,7 +75,7 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
 2. **Rebuild a mirror**: `~/work/<root>/` reproduces the relative paths between `assets/` and `code/`, so `pipeline.json` and the relative links stay valid. Copy into it with `device_stage_files`:
    - the working copies (project, library, library textures);
    - `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`;
-   - the game's current outputs, so the export can detect what changes: `.glb`, navmeshes, game textures, generated code folder with its `.generated.json`.
+   - the game's current outputs, so the export can detect what changes: `.glb`, navmeshes, game textures, the reference code folder with its `.generated.json`.
 
    Keep the returned `mtimeMs`: they are needed to write these files back.
 
@@ -88,14 +88,14 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
    An existing file is only replaced with its `expectedMtimeMs`. Write from `/mnt/user-data/outputs/`.
 
 6. **Check on the machine** (`device_bash`, tools in `$HOME/tscheck`: typescript, oxfmt, oxlint):
-   - `oxfmt` on the generated code folder, `tsc --noEmit -p tsconfig.json` in the game, `oxlint`;
+   - the code changes carried over by hand into the game (from the reference diff), then `oxfmt` on the touched files, `tsc --noEmit -p tsconfig.json` in the game, `oxlint`;
    - `git status --short` must only show the expected files.
 
 Preview renders (`preview`) happen in the mirror. Look at them, then send them to the user. One preview per visible change is enough.
 
 ### Saving tokens
 
-- Only read the READMEs and the scripts' compact reports, never `.glb` files or the whole generated code.
+- Only read the READMEs and the scripts' compact reports, never `.glb` files or whole reference files: read the reference diff.
 - Never print Blender's output: filter (`grep`) for result and error lines.
 - Images are expensive: one preview per visible change, not one per step.
 

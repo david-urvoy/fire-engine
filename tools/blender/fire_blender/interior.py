@@ -2,8 +2,10 @@
 
 Un intérieur est un ensemble de salles réparties sur plusieurs niveaux, reliées par des
 connecteurs (un .glb par niveau, ex. les couloirs d'un pont), avec un navmesh par niveau.
-Chaque type de salle devient un .glb fusionné et un composant ; un composant racine place les
-salles. Le format du code est défini par les modèles de `templates/interior/` (voir README.md).
+Chaque type de salle devient un .glb fusionné. `generate` écrit en plus un code R3F de référence
+(un composant par salle, un composant racine qui les place) dans `code_dir`, un dossier hors du jeu :
+le code du jeu est écrit à la main et n'est jamais écrasé ; la référence sert à voir ce qui a changé
+dans Blender et à le reporter à la main. Format : `templates/interior/` (voir README.md).
 """
 
 import hashlib
@@ -21,7 +23,7 @@ TEMPLATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 @dataclass
 class InteriorConfig:
     name: str                       # composant racine, ex. 'ShipInterior' (fichiers 'ship-interior.*')
-    code_dir: str                   # dossier du code généré (chemin absolu)
+    code_dir: str                   # dossier du code de référence (chemin absolu), hors des sources du jeu
     models_dir: str                 # dossier des .glb des salles et des connecteurs (chemin absolu)
     navmesh_dir: str                # dossier des .glb de navmesh (chemin absolu)
     models_alias: str               # chemin d'import TS des .glb, ex. '@/assets/models/environment/ship-interior'
@@ -37,6 +39,8 @@ class InteriorConfig:
     glass_color: str = "#77938e"
     glass_opacity: float = 0.25
     skip_visual: tuple = ()         # préfixes d'objets exclus du visuel (ex. battants de porte)
+    sign_component: str = "RoomSign"  # composant d'écriteau du jeu, rendu par les salles qui en portent
+    sign_module: str = "room-signs"   # son fichier, à la racine de code_dir (écrit par le jeu, pas par generate)
 
 
 # ------------------------------------------------------------------ export .glb
@@ -80,20 +84,21 @@ def export_navmesh(cfg, level, mesh):
 MANIFEST = ".generated.json"
 
 
-def generate(cfg, rooms, connectors, placements, signs=()):
-    """Écrit le code de l'intérieur et supprime les composants de salles obsolètes.
+def generate(cfg, rooms, connectors, placements):
+    """Écrit le code de référence de l'intérieur dans `code_dir` (jamais dans les sources du jeu) et
+    supprime les composants de salles obsolètes de cette référence.
 
     Seuls les fichiers dont le contenu généré a changé sont réécrits : `.generated.json` garde
-    l'empreinte de la dernière génération de chaque fichier, ce qui permet au jeu de reformater
-    le code (oxfmt) sans qu'il soit considéré comme modifié.
+    l'empreinte de la dernière génération de chaque fichier ; `written` liste donc ce qui a changé
+    depuis la dernière génération, à reporter à la main dans le code du jeu.
 
-    rooms : {nom de salle: (nœuds, colliders) ou (nœuds, colliders, sensor)} ;
+    rooms : {nom de salle: (nœuds, colliders[, sensor[, signs]])} ;
     connectors : {niveau: (nœuds, colliders)} ;
     placements : {niveau: [(nom de salle, x, y, z, rotation z en degrés[, id de zone])]} en coordonnées Blender ;
     colliders : [(nom, boîte Blender [x0, x1, y0, y1, z0, z1])] ;
     sensor : boîte Blender du ZoneSensor de la salle (détection des entrées et sorties), ou None ;
-    signs : [(niveau, id de zone, centre de la zone de texte (x, y, z), rotation z en degrés,
-    (largeur, hauteur, épaisseur), deux faces ?)] en coordonnées Blender, face avant vers -Y local.
+    signs : écriteaux portés par la salle, [(centre de la zone de texte (x, y, z), rotation z en degrés,
+    (largeur, hauteur, épaisseur), deux faces ?)] dans le repère local Blender de la salle, face avant vers -Y.
     Retourne {'written': [...], 'unchanged': n, 'removed': [...]} (chemins relatifs à code_dir).
     """
     base = kebab(cfg.name)
@@ -103,13 +108,11 @@ def generate(cfg, rooms, connectors, placements, signs=()):
     files[f"{kebab(cfg.connectors)}.tsx"] = connectors_tsx(cfg, connectors)
     files[f"{base}.material.tsx"] = render("material.tsx.tmpl", **_common(cfg), atlas=cfg.atlas, emissive=cfg.emissive,
                                            glassColor=cfg.glass_color, glassOpacity=three.num(cfg.glass_opacity))
-    files[f"{base}.types.ts"] = types_ts(cfg, zones)
     files[f"{base}.tsx"] = interior_tsx(cfg, placements, zones)
     files[f"{base}.placements.ts"] = placements_ts(cfg, placements, zones)
-    signs_file = f"{base}.signs.ts"
-    if signs:
-        files[signs_file] = signs_ts(cfg, signs, zones)
-    files["index.ts"] = render("index.ts.tmpl", **_common(cfg), signs=bool(signs))
+    signs = any(len(info) > 3 and info[3] for info in rooms.values())
+    files[f"{base}.types.ts"] = types_ts(cfg, zones, rooms)
+    files["index.ts"] = render("index.ts.tmpl", **_common(cfg), signs=signs)
     manifest_path = os.path.join(cfg.code_dir, MANIFEST)
     try:
         with open(manifest_path, encoding="utf-8") as f:
@@ -124,9 +127,6 @@ def generate(cfg, rooms, connectors, placements, signs=()):
             write(path, text)
             written.append(rel)
     removed = []
-    if not signs and os.path.exists(os.path.join(cfg.code_dir, signs_file)):
-        os.remove(os.path.join(cfg.code_dir, signs_file))
-        removed.append(signs_file)
     rooms_dir = os.path.join(cfg.code_dir, "rooms")
     for f in sorted(os.listdir(rooms_dir)):
         if f.endswith(".tsx") and f"rooms/{f}" not in files:
@@ -169,7 +169,7 @@ def zone_ids(cfg, placements):
     return zones
 
 
-def room_tsx(cfg, name, nodes, colliders, sensor=None, zones=()):
+def room_tsx(cfg, name, nodes, colliders, sensor=None, signs=(), zones=()):
     component = pascal(name)
     ceiling = component + "Ceiling" in nodes
     shared = len(zones) > 1  # plusieurs instances : la zone est une prop
@@ -181,11 +181,17 @@ def room_tsx(cfg, name, nodes, colliders, sensor=None, zones=()):
     if sensor is not None:
         half, center = three.box(sensor)
         sensor_line = fragment("zone-sensor.tsx.tmpl", args=", ".join(half), position=", ".join(center))
+    sign_zone = "{zone}" if shared else f'"{zones[0] if zones else kebab(name)}"'
+    sign_lines = [fragment("sign-slot.tsx.tmpl", component=cfg.sign_component, zone=sign_zone,
+                           position=", ".join(three.position(*center)), rotation=three.rotation_y(rz) or "0",
+                           size=f"{three.num(w)}, {three.num(h)}", depth=three.num(d),
+                           twoSided="true" if two_sided else "false")
+                  for center, rz, (w, h, d), two_sided in signs]
     return render("room.tsx.tmpl", **_common(cfg), component=component, file=kebab(name),
                   nodeTypes=[f"{n}: Mesh" for n in nodes], glass=component + "Glass" in nodes,
                   ceiling=ceiling, colliders=collider_lines(colliders), params=params, shared=shared,
                   zoneId=zones[0] if zones else kebab(name), typeImports=", ".join(sorted(["RoomProps", zone_type])),
-                  engineImports="Zone, ZoneSensor" if sensor_line else "Zone", sensor=sensor_line)
+                  engineImports="Zone, ZoneSensor" if sensor_line else "Zone", sensor=sensor_line, signs=sign_lines)
 
 
 def connectors_tsx(cfg, info):
@@ -246,30 +252,19 @@ def placements_ts(cfg, placements, zones):
                   levelProp=camel(cfg.level_type), interiorVariable=camel(cfg.name), placements=lines)
 
 
-def signs_ts(cfg, signs, zones):
-    known = {z for ids in zones.values() for z in ids}
-    lines = []
-    for level, zone, (x, y, z), rz, (w, h, d), two_sided in signs:
-        if zone not in known:
-            raise ValueError(f"panneau : zone inconnue {zone!r}")
-        lines.append(fragment("sign.ts.tmpl", zone=zone, levelProp=camel(cfg.level_type), level=level.lower(),
-                              position=", ".join(three.position(x, y, z)), rotation=three.rotation_y(rz) or "0",
-                              size=f"{three.num(w)}, {three.num(h)}", depth=three.num(d),
-                              twoSided="true" if two_sided else "false"))
-    return render("signs.ts.tmpl", **_common(cfg), levelType=pascal(cfg.level_type), levelProp=camel(cfg.level_type),
-                  interiorVariable=camel(cfg.name), signs=lines)
-
-
-def types_ts(cfg, zones):
+def types_ts(cfg, zones, rooms):
     level_type = pascal(cfg.level_type)
-    shared = {pascal(r) + "Zone": ids for r, ids in sorted(zones.items(), key=lambda i: kebab(i[0])) if len(ids) > 1}
-    members = [pascal(r) + "Zone" if len(ids) > 1 else f"'{ids[0]}'"
-               for r, ids in sorted(zones.items(), key=lambda i: kebab(i[0]))]
+    ordered = sorted(zones.items(), key=lambda i: kebab(i[0]))
+    shared = {pascal(r) + "Zone": ids for r, ids in ordered if len(ids) > 1}
+    member = lambda r, ids: pascal(r) + "Zone" if len(ids) > 1 else f"'{ids[0]}'"
+    members = [member(r, ids) for r, ids in ordered]
+    sign_members = [member(r, ids) for r, ids in ordered if len(rooms.get(r, ())) > 3 and rooms[r][3]]
     return render("types.ts.tmpl", **_common(cfg), levelType=level_type,
                   levelUnion=" | ".join(f"'{l.lower()}'" for l in cfg.levels),
                   navmeshUnion=" | ".join([level_type] + [f"'{e}'" for e in cfg.extra_navmeshes]),
                   zoneTypes=[f"export type {t} = " + " | ".join(f"'{i}'" for i in ids) for t, ids in shared.items()],
-                  zoneUnion=" | ".join(members) or "never")
+                  zoneUnion=" | ".join(members) or "never", signs=bool(sign_members),
+                  signZoneUnion=" | ".join(sign_members))
 
 
 def collider_lines(named):
@@ -344,6 +339,8 @@ def _common(cfg):
         "modelsAlias": cfg.models_alias,
         "connectors": pascal(cfg.connectors),
         "connectorsFile": kebab(cfg.connectors),
+        "signComponent": cfg.sign_component,
+        "signModule": cfg.sign_module,
     }
 
 

@@ -6,6 +6,7 @@ import type { Mesh } from 'three'
 import filepath from '{{modelsAlias}}/{{file}}.glb?url'
 
 import { use{{interior}}Material } from '../{{interiorFile}}.material'
+{{#signs}}import { {{signComponent}} } from '../{{signModule}}'
 import type { {{typeImports}} } from '../{{interiorFile}}.types'
 
 export type {{component}}PointsOfInterest = never
@@ -31,6 +32,7 @@ export function {{component}}({{params}}) {
 			<mesh castShadow receiveShadow geometry={nodes.{{component}}.geometry} material={material} />
 {{#glass}}			<mesh geometry={nodes.{{component}}Glass.geometry} material={glass} />
 {{#ceiling}}			<mesh geometry={nodes.{{component}}Ceiling.geometry} material={material} visible={ceiling} />
+			{{signs}}
 		</Zone>
 	)
 }

@@ -4,8 +4,8 @@
 - `boxes` : boîtes englobantes alignées (colliders) et fusion des boîtes contiguës.
 - `three` : conversion des coordonnées Blender (Z vers le haut) vers three.js (Y vers le haut).
 - `navmesh` : navmesh en polygones convexes partageant leurs sommets (compatible Yuka).
-- `interior` : export d'un intérieur (salles, connecteurs, navmeshes) et génération du code R3F
-  à partir des modèles de `templates/interior/`.
+- `interior` : export d'un intérieur (salles, connecteurs, navmeshes) et écriture d'un code R3F
+  de référence, hors du jeu, à partir des modèles de `templates/interior/`.
 - `preview` : rendu d'aperçu d'une scène sans interface.
 - `atlas` : atlas de textures (palette + écrans) et sa carte d'émission.
 - `config` : lecture du pipeline.json d'un jeu (chemins de la librairie, du projet, du jeu).
