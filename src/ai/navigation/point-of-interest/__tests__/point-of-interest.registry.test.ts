@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { PointOfInterest } from '../point-of-interest.model'
 import { PointOfInterestRegistry } from '../point-of-interest.registry'
 
-function pointOfInterest(id: string, group = 'kitchen'): PointOfInterest {
-	return { id, name: id, group, position: [0, 0, 0], radius: 1 }
+function pointOfInterest(id: string, zone = 'kitchen'): PointOfInterest {
+	return { id, name: id, zone, position: [0, 0, 0], radius: 1 }
 }
 
 function registryWith(...ids: string[]) {

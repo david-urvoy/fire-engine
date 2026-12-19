@@ -1,7 +1,9 @@
-export type PointOfInterest<Id extends string = string, Group extends string = string> = {
+import type { ZoneId } from '../navigation.register'
+
+export type PointOfInterest<Id extends string = string> = {
 	id: Id
 	name: string
-	group: Group
+	zone: ZoneId
 	position: [number, number, number]
 	radius: number
 }

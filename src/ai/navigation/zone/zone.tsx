@@ -3,13 +3,10 @@ import { proxySet } from 'valtio/utils'
 
 import type { GroupProps } from '../../../lib'
 import { useNavigation } from '../navigation.context'
+import type { ZoneId } from '../navigation.register'
 import { ZoneContext } from './zone.context'
 
-export function Zone<Id extends string = string>({
-	id,
-	children,
-	...props
-}: PropsWithChildren<GroupProps & { id: Id }>) {
+export function Zone({ id, children, ...props }: PropsWithChildren<GroupProps & { id: ZoneId }>) {
 	const navigation = useNavigation()
 	const zone = useMemo(() => ({ id, characters: proxySet<string>() }), [id])
 

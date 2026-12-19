@@ -24,7 +24,7 @@ export function {{component}}({{params}}) {
 
 	return (
 {{#shared}}		<Zone id={zone} {...props} dispose={null}>
-{{^shared}}		<Zone<{{interior}}Zone> id="{{zoneId}}" {...props} dispose={null}>
+{{^shared}}		<Zone id="{{zoneId}}" {...props} dispose={null}>
 {{#sensor}}			{{sensor}}
 {{#sensor}}
 			{{colliders}}

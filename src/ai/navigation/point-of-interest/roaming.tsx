@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 
 import { useEntity } from '../../../game/entity/entity.context'
 import { useNavigation } from '../navigation.context'
+import type { ZoneId } from '../navigation.register'
 import { PointOfInterestNavigation } from './navigation'
 
 export function PointOfInterestRoam({
-	group,
+	zone,
 	interval = 60_000,
 }: {
-	group: string
+	zone: ZoneId
 	interval?: number
 }) {
 	const { id } = useEntity()
@@ -17,7 +18,7 @@ export function PointOfInterestRoam({
 
 	useEffect(() => {
 		const intervalId = setInterval(() => {
-			const next = navigation.nextPointOfInterest(id, group)
+			const next = navigation.nextPointOfInterest(id, zone)
 			if (next) setPointOfInterest(next.id)
 		}, interval)
 
@@ -25,9 +26,9 @@ export function PointOfInterestRoam({
 			clearInterval(intervalId)
 			navigation.leavePointOfInterest(id)
 		}
-	}, [id, group, interval, navigation])
+	}, [id, zone, interval, navigation])
 
 	return pointOfInterest ? (
-		<PointOfInterestNavigation group={group} pointOfInterest={pointOfInterest} />
+		<PointOfInterestNavigation zone={zone} pointOfInterest={pointOfInterest} />
 	) : null
 }

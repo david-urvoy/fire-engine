@@ -173,7 +173,7 @@ def room_tsx(cfg, name, nodes, colliders, sensor=None, signs=(), zones=()):
     component = pascal(name)
     ceiling = component + "Ceiling" in nodes
     shared = len(zones) > 1  # plusieurs instances : la zone est une prop
-    zone_type = component + "Zone" if shared else pascal(cfg.name) + "Zone"
+    zone_type = component + "Zone"  # type de la prop zone, seulement si shared
     keys = (["zone"] if shared else []) + (["ceiling = false"] if ceiling else [])
     props = f"RoomProps & {{ zone: {zone_type} }}" if shared else "RoomProps"
     params = f"{{ {', '.join(keys)}, ...props }}: {props}" if keys else f"props: {props}"
@@ -190,7 +190,7 @@ def room_tsx(cfg, name, nodes, colliders, sensor=None, signs=(), zones=()):
     return render("room.tsx.tmpl", **_common(cfg), component=component, file=kebab(name),
                   nodeTypes=[f"{n}: Mesh" for n in nodes], glass=component + "Glass" in nodes,
                   ceiling=ceiling, colliders=collider_lines(colliders), params=params, shared=shared,
-                  zoneId=zones[0] if zones else kebab(name), typeImports=", ".join(sorted(["RoomProps", zone_type])),
+                  zoneId=zones[0] if zones else kebab(name), typeImports=", ".join(sorted(["RoomProps"] + ([zone_type] if shared else []))),
                   engineImports="Zone, ZoneSensor" if sensor_line else "Zone", sensor=sensor_line, signs=sign_lines)
 
 

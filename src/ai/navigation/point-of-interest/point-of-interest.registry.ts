@@ -1,28 +1,29 @@
 import { MathUtils } from 'three'
 
+import type { ZoneId } from '../navigation.register'
 import type { PointOfInterest } from './point-of-interest.model'
 
-export type Zones = Map<string, Map<string, PointOfInterest>>
+export type Zones = Map<ZoneId, Map<string, PointOfInterest>>
 
-type Occupation = { zone: string; pointOfInterest: string }
+type Occupation = { zone: ZoneId; pointOfInterest: string }
 
 export class PointOfInterestRegistry {
 	readonly zones: Zones = new Map()
 	private occupations = new Map<string, Occupation>()
 
-	addZone(zone: string) {
+	addZone(zone: ZoneId) {
 		this.zone(zone)
 	}
 
 	addPointOfInterest(pointOfInterest: PointOfInterest) {
-		this.zone(pointOfInterest.group).set(pointOfInterest.id, pointOfInterest)
+		this.zone(pointOfInterest.zone).set(pointOfInterest.id, pointOfInterest)
 	}
 
 	removePointOfInterest(pointOfInterest: PointOfInterest) {
-		this.zones.get(pointOfInterest.group)?.delete(pointOfInterest.id)
+		this.zones.get(pointOfInterest.zone)?.delete(pointOfInterest.id)
 	}
 
-	occupant(zone: string, pointOfInterest: string) {
+	occupant(zone: ZoneId, pointOfInterest: string) {
 		for (const [character, occupation] of this.occupations)
 			if (occupation.zone === zone && occupation.pointOfInterest === pointOfInterest)
 				return character
@@ -34,13 +35,13 @@ export class PointOfInterestRegistry {
 		return this.zones.get(occupation.zone)?.get(occupation.pointOfInterest)
 	}
 
-	availablePointsOfInterest(zone: string) {
+	availablePointsOfInterest(zone: ZoneId) {
 		return Array.from(this.zones.get(zone)?.values() ?? []).filter(
 			({ id }) => this.occupant(zone, id) === undefined,
 		)
 	}
 
-	nextPointOfInterest(character: string, zone: string) {
+	nextPointOfInterest(character: string, zone: ZoneId) {
 		const options = this.availablePointsOfInterest(zone)
 		const next = options[MathUtils.randInt(0, options.length - 1)]
 		if (!next) return undefined
@@ -53,7 +54,7 @@ export class PointOfInterestRegistry {
 		this.occupations.delete(character)
 	}
 
-	private zone(zone: string) {
+	private zone(zone: ZoneId) {
 		const existing = this.zones.get(zone)
 		if (existing) return existing
 

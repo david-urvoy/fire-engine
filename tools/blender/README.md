@@ -122,7 +122,7 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
 The game's code is **written by hand** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type) and the export never writes into it. `generate` writes a **reference** version of that code into `code_dir`, a folder outside the game's sources (starship: `.generated/ship-interior/`, ignored by git and outside `tsconfig`):
 
 - After a change in the `.blend`, the export's report lists the reference files that changed (`.generated.json` keeps the hash of each file's last generation).
-- Format the reference the same way as the game (`oxfmt --ignore-path=<empty file> .generated/ship-interior`, since the folder is git-ignored), compare it with the game's code (`diff -r`), and carry over **by hand, only what changed** (a collider, a sensor, a placement, a new room…). Never copy reference files over the game's code: they do not contain the game's own additions.
+- Format the reference the same way as the game (`oxfmt --ignore-path=<empty file> $(find .generated/ship-interior -name '*.ts*')`: the folder is git-ignored, and oxfmt finds no target when given the hidden folder itself), compare it with the game's code (`diff -r`), and carry over **by hand, only what changed** (a collider, a sensor, a placement, a new room…). Never copy reference files over the game's code: they do not contain the game's own additions.
 - On the day both match, the formatted reference and the game's code are identical, except for the files that only exist in the game (starship: `room-signs.tsx`).
 
 The format lives in `templates/interior/`. Template syntax:
@@ -159,7 +159,7 @@ Components of rooms no longer placed in the interior are removed from the refere
   - If the room is placed several times, it also receives its zone: `({ zone, ceiling = false, ...props }: RoomProps & { zone: <Pascal>Zone })`.
 - Materials: `use<Interior>Material()` provides `material` and, if the glass node exists, `glass`.
 - Rendered inside a fire-engine `Zone` that receives `{...props} dispose={null}`:
-  - room placed once: `<Zone<<Interior>Zone> id="<kebab>">`;
+  - room placed once: `<Zone id="<kebab>">` (the id is checked against the zones the game registers in fire-engine's `NavigationRegister`);
   - room placed several times: `<Zone id={zone}>`.
 
   It contains:

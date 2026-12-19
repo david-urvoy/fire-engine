@@ -1,5 +1,6 @@
 export * from './movement'
 export * from './navigation.context'
+export * from './navigation.register'
 export * from './navmesh.context'
 export * from './point-of-interest'
 export * from './zone'

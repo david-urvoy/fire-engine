@@ -37,7 +37,7 @@ How an agent (Claude) edits, exports and promotes the Blender files described in
 }
 ```
 
-**At the start of a task**: the project links to the library through a relative path, so the working copies always form a complete set: the game project, the library and its textures.
+**At the start of a task**: the project links to the library through a relative path, so the working copies always form a complete set: the game project, the library and its textures. The library's catalog file (`library/blender_assets.cats.txt`) joins the set, copied and recorded the same way, as soon as a task adds a catalog: never edit the original.
 
 1. **No copy**: copy these originals into `modeling-wip/` on the user's machine (`cp -p`), then record their `sha256` in `.wip.json`.
 2. **Copies exist and the originals are unchanged** (same `sha256`): keep working on the copies.
@@ -101,7 +101,7 @@ Preview renders (`preview`) happen in the mirror. Look at them, then send them t
 
 ## Promotion (working copy -> original)
 
-Only when the user explicitly asks. The whole set (project, library and textures) is promoted together so links stay consistent. Only files that differ from their original are copied.
+Only when the user explicitly asks. The whole set (project, library, textures and, when it has a working copy, the catalog file) is promoted together so links stay consistent. Only files that differ from their original are copied.
 
 1. Check that each original's current `sha256` equals the one in `.wip.json`. Otherwise stop and explain.
 2. Check through the MCP tool that the user's Blender does not have the original open with unsaved changes. Otherwise ask them to save or close it.
