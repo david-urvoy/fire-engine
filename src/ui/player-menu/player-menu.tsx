@@ -1,18 +1,16 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { useState, type MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { Keymap } from '../../controls/input/keyboard/keymap'
 import { game, Items } from '../../game'
 import { useOnGoingQuests } from '../../game/quest/quest-store'
 import { InventoryInterface } from './inventory-interface'
+import { playerMenuStore, type PlayerMenuTab } from './player-menu.store'
 import { QuestsInterface } from './quests-interface'
 import { CornerBrackets, padCount, Scanlines } from './terminal-frame'
 
-const TABS = { inventory: 'inventory', quests: 'quests' } as const
-type Tab = (typeof TABS)[keyof typeof TABS]
-
-const MENU_KEY = Keymap.misc.gameMenu[0].replace(/^Key/, '')
+const MENU_KEY = Keymap.uiCommand.gameMenu[0].replace(/^Key/, '')
 
 export function PlayerMenu() {
 	const { isOpen } = useSnapshot(game.interface.playerMenu)
@@ -23,7 +21,7 @@ export function PlayerMenu() {
 }
 
 function PlayerMenuPanel() {
-	const [selectedTab, selectTab] = useState<Tab>(TABS.inventory)
+	const { tab } = useSnapshot(playerMenuStore)
 	const items = Items.useAll()
 	const ongoingQuests = useOnGoingQuests()
 	const close = () => game.interface.playerMenu.close()
@@ -59,18 +57,18 @@ function PlayerMenuPanel() {
 				</header>
 
 				<Tabs.Root
-					value={selectedTab}
-					onValueChange={selectTab}
+					value={tab}
+					onValueChange={playerMenuStore.selectTab}
 					className="relative flex min-h-0 flex-1 flex-col"
 				>
 					<Tabs.List className="flex border-b border-cyan-400/20 px-6">
-						<MenuTab value={TABS.inventory} label="Inventory" count={items?.length} />
-						<MenuTab value={TABS.quests} label="Quests" count={ongoingQuests?.length} />
+						<MenuTab value="inventory" label="Inventory" count={items?.length} />
+						<MenuTab value="quests" label="Quests" count={ongoingQuests?.length} />
 					</Tabs.List>
-					<Tabs.Panel value={TABS.inventory} className="min-h-0 flex-1 p-6 outline-none">
+					<Tabs.Panel value="inventory" className="min-h-0 flex-1 p-6 outline-none">
 						<InventoryInterface />
 					</Tabs.Panel>
-					<Tabs.Panel value={TABS.quests} className="min-h-0 flex-1 p-6 outline-none">
+					<Tabs.Panel value="quests" className="min-h-0 flex-1 p-6 outline-none">
 						<QuestsInterface />
 					</Tabs.Panel>
 				</Tabs.Root>
@@ -79,7 +77,7 @@ function PlayerMenuPanel() {
 	)
 }
 
-function MenuTab({ value, label, count }: { value: Tab; label: string; count?: number }) {
+function MenuTab({ value, label, count }: { value: PlayerMenuTab; label: string; count?: number }) {
 	return (
 		<Tabs.Tab
 			value={value}

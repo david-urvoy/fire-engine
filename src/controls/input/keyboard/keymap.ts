@@ -15,6 +15,7 @@ export const Keymap = {
 	},
 	uiCommand: {
 		pause: ['KeyP'],
+		gameMenu: ['KeyI'],
 		mobile: ['KeyM'],
 		toggleDebug: ['KeyK'],
 		switchCameraType: ['KeyL'],
@@ -23,7 +24,6 @@ export const Keymap = {
 	misc: {
 		meta: ['MetaLeft'],
 		alt: ['AltLeft'],
-		gameMenu: ['KeyH'],
 		snap: ['KeyN'],
 	},
 } as const
