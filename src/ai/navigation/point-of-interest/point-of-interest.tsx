@@ -1,6 +1,8 @@
 import { useContext, useEffect, useRef, type PropsWithChildren } from 'react'
 import { Vector3, type Group as ThreeGroup } from 'three'
+import { useSnapshot } from 'valtio'
 
+import { game } from '../../../game/game.store'
 import { useNavigation } from '../navigation.context'
 import type { ZoneId } from '../navigation.register'
 import { ZoneContext } from '../zone/zone.context'
@@ -11,6 +13,7 @@ import type { PointOfInterest } from './point-of-interest.model'
  *
  * `position` is expressed in the parent's local space (e.g. the room containing it).
  * It is converted to world space, the space of the navmesh, once mounted.
+ * In debug mode, a square of side `2 * radius` marks it, just above the navmesh.
  */
 export function PointOfInterest({
 	id,
@@ -25,6 +28,7 @@ export function PointOfInterest({
 	if (zone === undefined)
 		throw new Error(`PointOfInterest "${id}" must be inside a Zone or be given a zone`)
 	const navigation = useNavigation()
+	const { enabled: isDebugEnabled } = useSnapshot(game.debug)
 	const ref = useRef<ThreeGroup>(null)
 	const [x, y, z] = position
 
@@ -41,7 +45,20 @@ export function PointOfInterest({
 
 	return (
 		<group ref={ref} position={[x, y, z]}>
+			{isDebugEnabled && <PointOfInterestMarker radius={radius} />}
 			{children}
 		</group>
+	)
+}
+
+/** Above the navmesh, which the export lays on the floor (a few millimetres up). */
+const MARKER_ELEVATION = 0.03
+
+function PointOfInterestMarker({ radius }: { radius: number }) {
+	return (
+		<mesh position-y={MARKER_ELEVATION} rotation-x={-Math.PI / 2} raycast={() => null}>
+			<planeGeometry args={[2 * radius, 2 * radius]} />
+			<meshBasicMaterial color="cyan" transparent opacity={0.7} depthWrite={false} />
+		</mesh>
 	)
 }

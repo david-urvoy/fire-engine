@@ -42,7 +42,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
   - `NavMeshProvider` / `useLoadNavMesh(url)`: navmesh .glb loaded by Yuka, one active at a time.
   - `Zone` (registers a zone and provides `ZoneContext`; read it with `useZone()` -> `{ id, characters }`, `characters` being a Valtio set of the character ids inside) and `ZoneSensor` (sensor collider placed inside a `Zone`; updates `characters` and logs `<character> entered/left <zone>`, the character id comes from the rigid body's `userData.id` set by `Character`).
   - `usePlayerInZone()`: whether the controlled character (`game.controlledCharacter`) is inside the enclosing `Zone`.
-  - `PointOfInterest`: position **local to its parent**, converted to world space on mount; registered in the enclosing `Zone` unless a `zone` prop is given. `PointOfInterestNavigation` (`zone`, `pointOfInterest`), `PointOfInterestRoam` (`zone`: randomly visits its free POIs).
+  - `PointOfInterest`: position **local to its parent**, converted to world space on mount; registered in the enclosing `Zone` unless a `zone` prop is given; in debug mode, a `2 * radius` square just above the navmesh marks it. `PointOfInterestNavigation` (`zone`, `pointOfInterest`), `PointOfInterestRoam` (`zone`: randomly visits its free POIs).
   - `NavigationRegister` / `ZoneId`: zone ids are `string` unless the game augments the interface once (`declare module '@david-urvoy/fire-engine' { interface NavigationRegister { zone: … } }`); every zone id of the API (`Zone`, `useZone`, POIs, registry) then takes that type.
   - `PointOfInterestRegistry`: zones -> POIs, occupations.
 - **`animation`**: `CharacterAnimation`, `useBindAnimations`.
@@ -55,7 +55,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
   - quests: `<Quest id name definition autostart>` (a `definition` extends dialogues), `useQuest`; start/complete with `eventBus.emit('start_quest')` / `eventBus.emit('complete_quest')`;
   - items: `Item.Fixed`, `Item.Kinematic`, `Item.Dynamic`, `Items.useIsCollected`, `Inventory`;
   - hiding: `HidingSpot`, `hidingStore`.
-- **`gltf`**: components that read the markers of a `.glb` exported from Blender (see `tools/blender/README.md`, "Markers"): `<GLTFColliders nodes>` (one `CuboidCollider` per `COL_*` box), `<GLTFZoneSensor nodes>` (`ZoneSensor` over the `ZONE_SENSOR` box, inside a `Zone`). Internal: `cuboid(node)` (props of a box marker: position, rotation, half sizes in its scale). `physics` and `navigation` know nothing of glTF.
+- **`gltf`**: components that read the markers of a `.glb` exported from Blender (see `tools/blender/README.md`, "Markers"): `<GLTFColliders nodes>` (one `CuboidCollider` per `COL_*` box), `<GLTFZoneSensor nodes>` (`ZoneSensor` over the `ZONE_SENSOR` box, inside a `Zone`), `<GLTFPointsOfInterest nodes names>` (one `PointOfInterest` per id of `names` on its `POI_<id>` marker, radius from its `radius` extra, inside a `Zone`). Internal: `cuboid(node)` (props of a box marker: position, rotation, half sizes in its scale). `physics` and `navigation` know nothing of glTF.
 - **`lib`**: `EventBus`, `createDatabase`, `useFlag`, `useWindowFocus`, `dampingFactor`, types (`GroupProps` = `<group>` props without `id`, `Vec3`…), `LAYERS`, shadcn design system (`#design/*`, aliases in `package.json#imports`).
 - **`physics`**: `KinematicMotor`, `Gravity`. Internal: `PhysicBody`, `useCharacterController`, `GravitySystem`, `PhysicSystem`.
 - **`settings`**: `settings`, `isDev`.

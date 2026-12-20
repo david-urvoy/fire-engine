@@ -25,7 +25,8 @@ How an agent (Claude) edits, exports and promotes the Blender files described in
   - every new asset goes into `assets-kit.blend` (scene `Assets`, in its category's row), is marked as an asset, filed in a catalog and given a preview;
   - colliders and points of interest are empties: `COL_*` cubes (display size 1; children `COL_<Asset>*` of a library asset when every copy needs them, e.g. an oriented box for a rotated piece of furniture), `POI_<id>` in the room; keep them in their own collection so they can be hidden;
   - projects only use copies of assets whose data is linked from the library (the project's `asset(name)` tool);
-  - update the navmesh as soon as walkable surfaces change.
+  - update the navmesh as soon as walkable surfaces change;
+  - update the points of interest whenever a room's layout or shape changes (furniture moved, added or removed, walls, navmesh regenerated): unlike colliders and zone sensors, the export does not recompute them. Check that each `POI_*` of the room still stands next to its furniture, inside the room and on the navmesh of every instance of the room; move, add or remove them as needed, and update the room component's list of ids when the set changes (the game's rules: `<game>/scripts/blender/README.md`).
 
 ## Working copies (`modeling-wip/`)
 

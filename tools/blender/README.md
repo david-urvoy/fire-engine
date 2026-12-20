@@ -126,7 +126,7 @@ A marker is a `.glb` node without geometry (a glTF empty), exported with the roo
   - `COL_<type>_<n>`: colliders, numbered per type (`COL_wall_2`, `COL_cryo_pod_7`);
   - `ZONE_SENSOR`: the room's zone sensor;
   - `SIGN_<n>`: a sign's text area (half width, half panel thickness, half height in Blender's local x, y, z; front towards −Y Blender, +Z three), extra `twoSided`;
-  - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property.
+  - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property; `<GLTFPointsOfInterest nodes names>` renders them.
 - **Extras**: custom properties of a marker become the node's `userData` in three.js.
 - **Where they come from** (the game's export script decides):
   - boxes computed by the game's rules (walls, floors, door openings, merged and aligned);
