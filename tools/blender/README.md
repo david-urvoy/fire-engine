@@ -74,7 +74,7 @@ tools/blender/
     boxes.py               computed world matrices, bounding boxes, walls with openings, box merging
     three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers (reports)
     gltf.py                merges objects per material, silent export without materials, markers as empties
-    markers.py             markers: unit-cube boxes, collider naming (COL_, POI_)
+    markers.py             markers: unit-cube boxes, collider naming (COL_, POI_, ITEM_)
     navmesh.py             navmesh of merged rectangles with shared vertices (Yuka), oriented obstacles
     interior.py            exports an interior (rooms, connectors, navmeshes), zone ids
     preview.py             headless preview render (Cycles CPU)
@@ -126,11 +126,12 @@ A marker is a `.glb` node without geometry (a glTF empty), exported with the roo
   - `COL_<type>_<n>`: colliders, numbered per type (`COL_wall_2`, `COL_cryo_pod_7`);
   - `ZONE_SENSOR`: the room's zone sensor;
   - `SIGN_<n>`: a sign's text area (half width, half panel thickness, half height in Blender's local x, y, z; front towards −Y Blender, +Z three), extra `twoSided`;
-  - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property; `<GLTFPointsOfInterest nodes names>` renders them.
+  - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property; `<GLTFPointsOfInterest nodes names>` renders them;
+  - `ITEM_<id>`: where an item rests (position and orientation, no scale), on a piece of furniture; the game's code places its item there.
 - **Extras**: custom properties of a marker become the node's `userData` in three.js.
 - **Where they come from** (the game's export script decides):
   - boxes computed by the game's rules (walls, floors, door openings, merged and aligned);
-  - empties placed in Blender: `COL_*` cube empties, standalone in a room or children of a library asset (every copy of the asset carries them, rotation included), and `POI_*` empties placed in a room.
+  - empties placed in Blender: `COL_*` cube empties, standalone in a room or children of a library asset (every copy of the asset carries them, rotation included), and `POI_*` / `ITEM_*` empties placed in a room.
 - Ids must be unique within a `.glb`.
 
 `interior.zone_ids(cfg, placements)` gives each room instance its zone id: the instance's `zone` property, otherwise the room's kebab-case name (`kitchen`), numbered when the room is placed several times (`showers-1`), per level when on several levels (`elevator-upper-1`). Duplicates raise an error.

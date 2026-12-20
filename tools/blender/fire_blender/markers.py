@@ -10,6 +10,7 @@ from mathutils import Matrix, Vector
 
 COLLIDER = "COL_"            # préfixe des colliders (empties cubes dans Blender, nœuds dans le .glb)
 POINT_OF_INTEREST = "POI_"   # préfixe des points d'intérêt (empties : position et orientation)
+ITEM = "ITEM_"               # préfixe des emplacements d'objets (empties : position et orientation)
 
 
 def box_matrix(b):
