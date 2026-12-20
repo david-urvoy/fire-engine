@@ -55,8 +55,11 @@ def merged_meshes(items, glass_material=None, skip=()):
     return out
 
 
-def export_glb(nodes, path):
+def export_glb(nodes, path, markers=()):
     """nodes : [(nom du nœud, Mesh)] -> fichier .glb. Les maillages sont supprimés ensuite.
+
+    markers : repères [(nom, matrice, extras)] exportés comme nœuds sans géométrie (empties), avec
+    leurs extras (voir markers.py) ; invisibles dans three.js.
 
     L'export passe par une scène temporaire, supprimée à la fin : le .blend retrouve son état.
     Les messages de l'exporteur glTF sont masqués. Le fichier n'est remplacé que si son contenu
@@ -66,12 +69,17 @@ def export_glb(nodes, path):
     previous = win.scene
     scene = bpy.data.scenes.new("_gltf_tmp")
     objs, renamed = [], []
-    for name, me in nodes:
+    for name, data, M, extras in [(n, me, None, {}) for n, me in nodes] + [(n, None, M, x) for n, M, x in markers]:
         clash = bpy.data.objects.get(name)
         if clash:
             clash.name = name + "__tmp_export"
             renamed.append((clash, name))
-        obj = bpy.data.objects.new(name, me)
+        obj = bpy.data.objects.new(name, data)
+        if M is not None:
+            obj.matrix_world = M
+            obj.empty_display_type = 'CUBE'
+        for key, value in extras.items():
+            obj[key] = value
         scene.collection.objects.link(obj)
         objs.append(obj)
     win.scene = scene
@@ -81,7 +89,7 @@ def export_glb(nodes, path):
         with quiet():
             bpy.ops.export_scene.gltf(filepath=tmp, export_format='GLB', use_active_scene=True,
                                       export_materials='NONE', export_cameras=False, export_lights=False,
-                                      export_extras=False, export_yup=True)
+                                      export_extras=True, export_yup=True)
         changed = not (os.path.exists(path) and filecmp.cmp(tmp, path, shallow=False))
         if changed:
             os.replace(tmp, path)
@@ -92,7 +100,8 @@ def export_glb(nodes, path):
         for obj in objs:
             me = obj.data
             bpy.data.objects.remove(obj)
-            bpy.data.meshes.remove(me)
+            if me is not None:
+                bpy.data.meshes.remove(me)
         bpy.data.scenes.remove(scene)
         for obj, name in renamed:
             obj.name = name

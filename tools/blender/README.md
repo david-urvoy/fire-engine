@@ -5,9 +5,8 @@ This folder holds the pipeline from Blender models to a React Three Fiber game:
 - an asset library shared between games;
 - one Blender project per game;
 - merged `.glb` files (one draw call per material);
-- Rapier colliders;
-- Yuka-compatible navmeshes;
-- a reference R3F code, to carry over by hand into the game's hand-written components.
+- markers in those `.glb` (colliders, zone sensors, signs, points of interest), read by the game's hand-written components;
+- Yuka-compatible navmeshes.
 
 This folder is tooling. It runs inside Blender, with or without UI (`bpy`). It is neither imported by the runtime nor published with the package.
 
@@ -71,15 +70,15 @@ Renaming the game, its Blender project or its files only requires editing `pipel
 tools/blender/
   fire_blender/            Python package (Blender)
     config.py              reads pipeline.json
-    naming.py              naming conventions (kebab, Pascal, camel, base name)
+    naming.py              naming conventions (kebab, Pascal, base name)
     boxes.py               computed world matrices, bounding boxes, walls with openings, box merging
-    three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers
-    gltf.py                merges objects per material, silent export without materials
-    navmesh.py             navmesh of merged rectangles with shared vertices (Yuka)
-    interior.py            exports an interior + writes its reference code from the templates
+    three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers (reports)
+    gltf.py                merges objects per material, silent export without materials, markers as empties
+    markers.py             markers: unit-cube boxes, collider naming (COL_, POI_)
+    navmesh.py             navmesh of merged rectangles with shared vertices (Yuka), oriented obstacles
+    interior.py            exports an interior (rooms, connectors, navmeshes), zone ids
     preview.py             headless preview render (Cycles CPU)
     atlas.py               palette + screens atlas and emission map
-  templates/interior/      templates of the reference code (its format lives here)
 ```
 
 ## Running
@@ -102,7 +101,7 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
 
 - **Positions**: world positions are recomputed by `boxes.world_matrix` from each object's and its parents' transforms. They do not rely on `matrix_world`, which Blender does not update for hidden objects (ceilings, cutaway walls) or objects created headless.
 - **Logs**: the glTF exporter's messages are silenced.
-- **Only changed files**: a `.glb` is only replaced when its content changes. The reference code is only rewritten when it changes (see [Reference code](#reference-code)); the game's code is never written.
+- **Only changed files**: a `.glb` is only replaced when its content changes. The game's code is never written.
 - **No trace in the `.blend`**: temporary scenes, meshes, cameras and lights are deleted after use.
 
 ## .glb files
@@ -112,145 +111,33 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
   - `<Pascal>`: every opaque face (required);
   - `<Pascal>Glass`: faces using `glass_material`, if any;
   - `<Pascal>Ceiling`: the ceiling, if the game provides one.
-- Connectors (e.g. corridors): one `.glb` per level, `<connectors>-<level>.glb`, in world coordinates. Nodes: `<Connectors><Level>` and `<Connectors><Level>Glass`.
+  - its markers (see [Markers](#markers)).
+- Connectors (e.g. corridors): one `.glb` per level, `<connectors>-<level>.glb`, in world coordinates. Nodes: `<Connectors><Level>`, `<Connectors><Level>Glass` and their `COL_*` markers.
 - Navmeshes: `<interior>-<level>.glb`, with a single `NavMesh` node.
 - Content: no material or texture, the game applies its own. Attributes: `POSITION`, `NORMAL` and `TEXCOORD_0` (atlas UVs). The game's export script copies the library atlas into the game (`game_textures`).
 - Objects whose name starts with a `skip_visual` prefix are not exported (e.g. door leaves).
 
-## Reference code
+## Markers
 
-The game's code is **written by hand** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type) and the export never writes into it. `generate` writes a **reference** version of that code into `code_dir`, a folder outside the game's sources (starship: `.generated/ship-interior/`, ignored by git and outside `tsconfig`):
+A marker is a `.glb` node without geometry (a glTF empty), exported with the room or the connectors it belongs to and read by the game's hand-written code by name. three.js loads it as an invisible `Object3D`: nothing shows in the game. Markers are the only way positions computed or placed in Blender reach the code: the export writes no code, and the game never copies coordinates.
 
-- After a change in the `.blend`, the export's report lists the reference files that changed (`.generated.json` keeps the hash of each file's last generation).
-- Format the reference the same way as the game (`oxfmt --ignore-path=<empty file> $(find .generated/ship-interior -name '*.ts*')`: the folder is git-ignored, and oxfmt finds no target when given the hidden folder itself), compare it with the game's code (`diff -r`), and carry over **by hand, only what changed** (a collider, a sensor, a placement, a new room…). Never copy reference files over the game's code: they do not contain the game's own additions.
-- On the day both match, the formatted reference and the game's code are identical, except for the files that only exist in the game (starship: `room-signs.tsx`).
+- **Boxes** (colliders, zone sensors, signs) are unit cubes: the node's position and rotation are the box's, its scale its half sizes. In Blender, that is an empty displayed as a cube of size 1 (`markers.empty_matrix` folds in another display size). fire-engine's `gltf` domain reads them: `<GLTFColliders nodes>` renders one collider per `COL_*` node, `<GLTFZoneSensor nodes>` the zone sensor of `ZONE_SENSOR`.
+- **Names**, in the room's (or the level's) space:
+  - `COL_<type>_<n>`: colliders, numbered per type (`COL_wall_2`, `COL_cryo_pod_7`);
+  - `ZONE_SENSOR`: the room's zone sensor;
+  - `SIGN_<n>`: a sign's text area (half width, half panel thickness, half height in Blender's local x, y, z; front towards −Y Blender, +Z three), extra `twoSided`;
+  - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property.
+- **Extras**: custom properties of a marker become the node's `userData` in three.js.
+- **Where they come from** (the game's export script decides):
+  - boxes computed by the game's rules (walls, floors, door openings, merged and aligned);
+  - empties placed in Blender: `COL_*` cube empties, standalone in a room or children of a library asset (every copy of the asset carries them, rotation included), and `POI_*` empties placed in a room.
+- Ids must be unique within a `.glb`.
 
-The format lives in `templates/interior/`. Template syntax:
-
-- `{{key}}` is replaced by its value.
-- A line containing only `{{key}}` whose value is a list becomes one line per item, with the line's indentation.
-- A line prefixed with `{{#key}}` is kept only if the value is truthy; with `{{^key}}`, only if it is falsy.
-
-The examples below use starship's names: `name="ShipInterior"`, `level_type="Deck"`, `connectors="Corridors"`, levels `Upper`, `Middle` and `Lower`, plus the `garden` navmesh.
-
-### Layout (`code_dir`)
-
-```
-index.ts                     export * from './<sign_module>' (when there are signs), './ship-interior', './ship-interior.placements' + export type * of the types
-ship-interior.tsx            root component             (interior.tsx.tmpl, interior-level, placement, level-element)
-ship-interior.types.ts       shared types               (types.ts.tmpl)
-ship-interior.placements.ts  room placements by zone    (placements.ts.tmpl, zone-placement.ts.tmpl)
-ship-interior.material.tsx   materials provider         (material.tsx.tmpl)
-corridors.tsx                connectors per level       (connectors.tsx.tmpl, connector-level.tsx.tmpl)
-rooms/index.ts               export * of each room, sorted (rooms-index.ts.tmpl)
-rooms/<kebab>.tsx            one component per room type (room.tsx.tmpl, collider.tsx.tmpl, zone-sensor.tsx.tmpl, sign-slot.tsx.tmpl)
-.generated.json              hashes of the last generation
-```
-
-Components of rooms no longer placed in the interior are removed from the reference's `rooms/`.
-
-### Room component (`rooms/<kebab>.tsx`)
-
-- `type GLTFResult = { nodes: { <Pascal>: Mesh; … } }` only lists the nodes present in the `.glb`. Loading uses `useGLTF(filepath) as unknown as GLTFResult`, and `useGLTF.preload(filepath)` is called at the end of the file.
-- `export type <Pascal>PointsOfInterest = never` is the extension point for the game's points of interest.
-- Props: `RoomProps` (fire-engine's `GroupProps & { ceiling?: boolean }`).
-  - If the room has a ceiling, the signature is `({ ceiling = false, ...props }: RoomProps)` and the ceiling is rendered with `visible={ceiling}`.
-  - Otherwise it is `(props: RoomProps)`.
-  - If the room is placed several times, it also receives its zone: `({ zone, ceiling = false, ...props }: RoomProps & { zone: <Pascal>Zone })`.
-- Materials: `use<Interior>Material()` provides `material` and, if the glass node exists, `glass`.
-- Rendered inside a fire-engine `Zone` that receives `{...props} dispose={null}`:
-  - room placed once: `<Zone id="<kebab>">` (the id is checked against the zones the game registers in fire-engine's `NavigationRegister`);
-  - room placed several times: `<Zone id={zone}>`.
-
-  It contains:
-  1. the room's `ZoneSensor`, if the game provides its box;
-  2. the colliders;
-  3. the opaque mesh (`castShadow receiveShadow`);
-  4. the glass;
-  5. the ceiling;
-  6. its signs, if any: `<<sign_component> zone position rotationY size depth twoSided />` (see [Signs](#signs)).
-
-### Zones
-
-Each room instance is a navigation zone (`Zone`). A placement may carry its own id as a sixth element (`(room, x, y, z, rz, 'showers-north')`); otherwise the id is generated:
-
-- room placed once: its kebab-case name (`kitchen`);
-- room placed several times on a single level: numbered in placement order (`showers-1`, `showers-2`…);
-- room placed on several levels: numbered per level (`elevator-upper-1`, `elevator-middle-1`…).
-
-Ids must be unique: `generate` raises an error on a duplicate.
-
-`generate(cfg, rooms, connectors, placements)` takes `rooms[room] = (nodes, colliders[, sensor[, signs]])`, where `sensor` is a Blender box `[x0, x1, y0, y1, z0, z1]` in the room's space (or `None` for no sensor).
-
-### Colliders
-
-- Each collider is a `<CuboidCollider name="<type>_<n>" args={[hx, hy, hz]} position={[x, y, z]} />`. Names are numbered per type within each component: `floor_1`, `wall_1`, `wall_2`…
-- The game provides named Blender boxes `[x0, x1, y0, y1, z0, z1]`. `boxes.py` helps building them:
-  - `obj_box` gives an object's world bounding box (scale included);
-  - `opening_wall` splits a wall with a doorway into two jambs and a lintel;
-  - `merge_boxes` merges aligned, contiguous boxes to keep their number low;
-  - `union` merges several boxes into one (single floor).
-- Conversion to three:
-  - position `(x, y, z)` becomes `[x, z, -y]`;
-  - half sizes `(hx, hy, hz)` become `[hx, hz, hy]`;
-  - numbers are rounded to 3 decimals, without trailing zeros.
-
-### Connectors (`corridors.tsx`)
-
-- One non-exported function per level (`Upper`, `Middle`, `Lower`), with `ThreeElements['group']` props, its `<Level>GLTFResult` type, its colliders, its opaque mesh and, if the node exists, its glass.
-- The exported object groups these functions: `export const Corridors = { Upper, Middle, Lower }`.
-- Connectors are exported in world coordinates: they get no position.
-
-### Materials (`ship-interior.material.tsx`)
-
-- `<Interior>MaterialProvider` loads the atlas and its emission map with `useTexture`, with `flipY = false` and `SRGBColorSpace`.
-- It exposes `{ material, glass }`:
-  - `material`: `MeshStandardMaterial({ map, emissiveMap, emissive: white })`;
-  - `glass`: color `glass_color`, transparent, opacity `glass_opacity`, `roughness` 0.1, `depthWrite: false`.
-- `use<Interior>Material()` throws when called outside the provider.
-
-### Types (`ship-interior.types.ts`)
-
-```ts
-export type RoomProps = GroupProps & { ceiling?: boolean } // fire-engine's GroupProps
-export type Deck = 'upper' | 'middle' | 'lower' // level_type and levels
-export type NavMeshLevel = Deck | 'garden' // + extra_navmeshes
-export type ShowersZone = 'showers-1' | 'showers-2' // one per room placed several times
-export type ShipInteriorZone = ShowersZone | 'cafeteria' | … // every zone of the interior
-export type ShipInteriorSignZone = ShowersZone | 'cafeteria' | … // zones of the rooms with signs (only when there are signs)
-```
-
-### Root component (`ship-interior.tsx`)
-
-- Signature: `<Interior>({ deck, navMesh = deck ?? '<default_navmesh>', ceilings = false, ...props })`. The level prop is named after `level_type` (`deck`); when set, only that level is mounted (visuals, colliders, zones), otherwise all of them.
-- It wraps everything in the materials provider, then in `<group {...props} dispose={null}>`, and renders:
-  - one component per level (`UpperDeck`…), each behind `{(!deck || deck === 'upper') && …}`;
-  - the selected navmesh.
-- Each level is a `<group name="upper-deck">` containing `<Corridors.Upper />` and one room instance per placement: `<Kitchen position={[x, y, z]} rotation-y={…} ceiling={ceilings} />`.
-  - A room placed several times receives its zone: `<Showers zone="showers-1" … />`.
-  - `rotation-y` is omitted when 0.
-  - Multiples of 90° are written `Math.PI / 2`, `Math.PI` or `-Math.PI / 2`.
-  - Other angles are written in radians.
-- `<Interior>NavMesh`:
-  - picks the file from `navmeshes` (`as const satisfies Record<NavMeshLevel, string>`);
-  - calls `useLoadNavMesh`;
-  - shows the mesh in `hotpink` when the game's debug mode is on.
-- Navmeshes are preloaded.
-
-### Placements (`ship-interior.placements.ts`)
-
-- `export type <Interior>Placement = { deck: Deck; position: [number, number, number]; rotationY: number }` (the level key is named after `level_type`).
-- `export const <interior>Placements: Record<<Interior>Zone, <Interior>Placement>`: every room instance by zone id, with the same position and rotation as in the root component (`0` when there is no rotation), in the root group's space. Lets the game place things in a room, or reach a room of an unmounted level, without copying coordinates.
-
-### Signs
-
-A room carries its signs: `rooms[room]`'s fourth element, `[(center, rz, (width, height, depth), two_sided)]` in the room's Blender space, `center` being the middle of the sign's text area and its front facing the sign's local −Y. The sign panels are ordinary meshes of the room (exported in its `.glb`); only their content (text…) is left to the game. Every instance of a room therefore has the same signs, in its own zone.
-
-The room components render `<<sign_component> zone={…} position={[…]} rotationY={…} size={[w, h]} depth={…} twoSided={…} />`, imported from `../<sign_module>` (`InteriorConfig.sign_component` and `sign_module`, default `RoomSign` and `room-signs`): that file is not part of the reference, the game writes it (starship: `RoomSign` places a group at the text area, which faces +Z, and draws the zone's label in it).
+`interior.zone_ids(cfg, placements)` gives each room instance its zone id: the instance's `zone` property, otherwise the room's kebab-case name (`kitchen`), numbered when the room is placed several times (`showers-1`), per level when on several levels (`elevator-upper-1`). Duplicates raise an error.
 
 ## Navmesh (`navmesh.py`)
 
-The game provides walkable rectangles and obstacles, in world coordinates. It inflates them itself by the agent radius, with `obj_aabb(M, object, radius)`. Then `navmesh.build(name, walk, obst, z, collection)`:
+The game provides walkable rectangles and obstacles, in world coordinates. It inflates them itself by the agent radius, with `obj_aabb(M, object, radius)`, or `oriented_box(M, radius)` for a rotated box (a `COL_*` marker), which gives a convex polygon. Then `navmesh.build(name, walk, obst, z, collection)`:
 
 1. rasterizes on a 0.1 m grid: walkable inside `walk` and outside `obst`;
 2. removes one-cell-wide strips (morphological opening);

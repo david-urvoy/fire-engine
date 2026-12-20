@@ -29,8 +29,29 @@ def obj_aabb(M, obj, grow):
             min(p.y for p in pts) - grow, max(p.y for p in pts) + grow)
 
 
+def oriented_box(M, grow):
+    """Emprise au sol d'une boîte orientée (cube unité de matrice M, voir markers.py), élargie de `grow` :
+    polygone [(x, y)] de ses 4 coins, pour `rasterize`."""
+    c, ex, ey = M.translation.xy, M.col[0].xy, M.col[1].xy
+    ux, uy = ex.normalized(), ey.normalized()
+    hx, hy = ex.length + grow, ey.length + grow
+    return [tuple(c + ux * sx * hx + uy * sy * hy) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _inside(poly, x, y):
+    """Point dans un polygone convexe (sommets dans l'ordre, sens quelconque)."""
+    signs = set()
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        cross = (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)
+        if abs(cross) > 1e-12:
+            signs.add(cross > 0)
+    return len(signs) < 2
+
+
 def rasterize(walk, obst, cell=CELL):
-    """Grille booléenne : praticable = dans un rectangle de `walk` et hors de tout `obst`."""
+    """Grille booléenne : praticable = dans un rectangle de `walk` et hors de tout `obst`.
+
+    Un obstacle est un rectangle (x0, x1, y0, y1) ou un polygone convexe [(x, y)] (voir `oriented_box`)."""
     xs0 = min(r[0] for r in walk) - 1
     ys0 = min(r[2] for r in walk) - 1
     nx = int((max(r[1] for r in walk) - xs0) / cell) + 3
@@ -43,11 +64,21 @@ def rasterize(walk, obst, cell=CELL):
         return max(i0, 0), i1
 
     for value, rects in ((True, walk), (False, obst)):
-        for x0, x1, y0, y1 in rects:
+        for r in rects:
+            poly = r if isinstance(r[0], (tuple, list)) else None
+            x0, x1, y0, y1 = r if poly is None else (min(p[0] for p in poly), max(p[0] for p in poly),
+                                                       min(p[1] for p in poly), max(p[1] for p in poly))
             i0, i1 = span(x0, x1, xs0)
             j0, j1 = span(y0, y1, ys0)
-            if i1 >= i0 and j1 >= j0:
+            if i1 < i0 or j1 < j0:
+                continue
+            if poly is None:
                 g[j0:j1 + 1, i0:i1 + 1] = value
+                continue
+            for j in range(j0, min(j1, g.shape[0] - 1) + 1):
+                for i in range(i0, min(i1, g.shape[1] - 1) + 1):
+                    if _inside(poly, xs0 + (i + 0.5) * cell, ys0 + (j + 0.5) * cell):
+                        g[j, i] = value
     return g, xs0, ys0
 
 

@@ -1,4 +1,4 @@
-"""Conventions de nommage entre Blender et le code généré."""
+"""Conventions de nommage entre Blender et le jeu (fichiers, nœuds glTF)."""
 
 import re
 
@@ -16,9 +16,3 @@ def kebab(name):
 def pascal(name):
     """'Captain_Room' -> 'CaptainRoom' (composants et nœuds glTF)."""
     return "".join(part[:1].upper() + part[1:] for part in name.split("_"))
-
-
-def camel(name):
-    """'Corridors' -> 'corridors', 'Captain_Room' -> 'captainRoom' (variables)."""
-    p = pascal(name)
-    return p[:1].lower() + p[1:]

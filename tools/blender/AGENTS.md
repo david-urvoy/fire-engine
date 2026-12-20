@@ -17,12 +17,13 @@ How an agent (Claude) edits, exports and promotes the Blender files described in
 - Every change happens in `modeling-wip/`, where the agent may save freely. It never creates dated copies.
 - **Never save the user's open Blender session.**
 - In the code, only touch the export outputs and the pipeline:
-  - outputs: `.glb`, navmeshes, game textures, the reference code folder (starship: `.generated/ship-interior/`, git-ignored);
+  - outputs: `.glb` (with their markers), navmeshes, game textures;
   - pipeline: `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`.
-- **The game's code is written by hand and the export never writes into it** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type). The export writes a reference version of that code outside the sources. After an export whose report lists changed reference files, format the reference, `diff -r` it against the game's code, and edit the game's components by hand, **only where needed**, after reading them: never copy reference files over the game's code, never rewrite a component wholesale. Before any export, check `git status` of the game's code and ask if it has uncommitted changes the update could touch. Update the relevant README in the same pass. Never commit.
+- **The game's code is written by hand and the export never writes into it** (starship: `src/three/world/models/environment/ship-interior/`, one React component per room type). Positions computed or placed in Blender (colliders, zone sensors, signs, points of interest) reach the code only as markers in the `.glb` (README, "Markers"), read by name: the code holds no coordinates to carry over. Edit a component by hand only when the set of nodes it reads changes (a new room, a new sign, a new point of interest), or when a room moves (`placements_report()` gives the positions written in `ship-interior.tsx`); read it first, change only what must change, model a new room on an existing one. Before any export, check `git status` of the game's code and ask if it has uncommitted changes the update could touch. Update the relevant README in the same pass. Never commit.
 - Follow the modeling conventions:
   - single palette on the atlas, low poly, flat shading, origin on the floor, wall-mounted objects facing −Y;
   - every new asset goes into `assets-kit.blend` (scene `Assets`, in its category's row), is marked as an asset, filed in a catalog and given a preview;
+  - colliders and points of interest are empties: `COL_*` cubes (display size 1; children `COL_<Asset>*` of a library asset when every copy needs them, e.g. an oriented box for a rotated piece of furniture), `POI_<id>` in the room; keep them in their own collection so they can be hidden;
   - projects only use copies of assets whose data is linked from the library (the project's `asset(name)` tool);
   - update the navmesh as soon as walkable surfaces change.
 
@@ -59,7 +60,7 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
 
 - Run the game scripts with `exec(compile(open(p).read(), p, "exec"), {"__file__": p, "__name__": "x"})`, as below.
 - Before `bpy.ops.wm.save_mainfile()`, set `bpy.context.preferences.filepaths.save_version = 0` so no `.blend1` is created.
-- The export writes the `.glb`, navmeshes and textures straight into the game, and the reference code into its git-ignored folder. Carry over the code changes by hand (see the rules above), then run `oxfmt` on the touched files and `bun run build` in the game.
+- The export writes the `.glb` (with their markers), navmeshes and textures straight into the game. Update the components by hand only where the rules above say so, then run `oxfmt` on the touched files and `bun run build` in the game.
 - To place objects, mimic `asset(name)` from `ship_tools.py`: link the object from the library (`bpy.data.libraries.load(lib.filepath, link=True, relative=True)`), then copy it.
 
 ## Headless execution (agent's cloud workspace)
@@ -75,7 +76,7 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
 2. **Rebuild a mirror**: `~/work/<root>/` reproduces the relative paths between `assets/` and `code/`, so `pipeline.json` and the relative links stay valid. Copy into it with `device_stage_files`:
    - the working copies (project, library, library textures);
    - `fire-engine/tools/blender/**` and `<game>/scripts/blender/**`;
-   - the game's current outputs, so the export can detect what changes: `.glb`, navmeshes, game textures, the reference code folder with its `.generated.json`.
+   - the game's current outputs, so the export can detect what changes: `.glb`, navmeshes, game textures.
 
    Keep the returned `mtimeMs`: they are needed to write these files back.
 
@@ -88,14 +89,14 @@ When the agent runs directly on the Mac (Claude Code), no mirror and no `bpy` ar
    An existing file is only replaced with its `expectedMtimeMs`. Write from `/mnt/user-data/outputs/`.
 
 6. **Check on the machine** (`device_bash`, tools in `$HOME/tscheck`: typescript, oxfmt, oxlint):
-   - the code changes carried over by hand into the game (from the reference diff), then `oxfmt` on the touched files, `tsc --noEmit -p tsconfig.json` in the game, `oxlint`;
+   - the code changes made by hand in the game (new nodes read, moved rooms), then `oxfmt` on the touched files, `tsc --noEmit -p tsconfig.json` in the game, `oxlint`;
    - `git status --short` must only show the expected files.
 
 Preview renders (`preview`) happen in the mirror. Look at them, then send them to the user. One preview per visible change is enough.
 
 ### Saving tokens
 
-- Only read the READMEs and the scripts' compact reports, never `.glb` files or whole reference files: read the reference diff.
+- Only read the READMEs and the scripts' compact reports, never `.glb` files: to check markers, list the node names from the `.glb`'s JSON chunk.
 - Never print Blender's output: filter (`grep`) for result and error lines.
 - Images are expensive: one preview per visible change, not one per step.
 
