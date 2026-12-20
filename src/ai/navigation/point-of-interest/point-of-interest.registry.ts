@@ -41,12 +41,19 @@ export class PointOfInterestRegistry {
 		)
 	}
 
-	nextPointOfInterest(character: string, zone: ZoneId) {
-		const options = this.availablePointsOfInterest(zone)
-		const next = options[MathUtils.randInt(0, options.length - 1)]
+	/**
+	 * Assigns `character` a free point of interest of one of `zones`: a zone that has one is drawn
+	 * first, then one of its free points, so that a zone is not favoured for having more points.
+	 */
+	nextPointOfInterest(character: string, zones: readonly ZoneId[]) {
+		const candidates = zones
+			.map((zone) => this.availablePointsOfInterest(zone))
+			.filter((options) => options.length > 0)
+		const options = candidates[MathUtils.randInt(0, candidates.length - 1)]
+		const next = options?.[MathUtils.randInt(0, options.length - 1)]
 		if (!next) return undefined
 
-		this.occupations.set(character, { zone, pointOfInterest: next.id })
+		this.occupations.set(character, { zone: next.zone, pointOfInterest: next.id })
 		return next
 	}
 
