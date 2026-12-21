@@ -25,11 +25,16 @@ assets/
       assets-kit.blend               assets shared between games (scene Assets)
       textures/                      palette.png, screens.png -> atlas.png, atlas-emissive.png
     projects/<game>/<game>.blend     a game's project: rooms, plans, drafts
-  modeling-wip/                      working copies (same structure as modeling/)
+    characters/                      rigged characters (<name>.blend), Mixamo animations (.fbx): outside this pipeline
+    spaceship/                       legacy spaceship-assets.blend, before library/ and projects/: not used by the pipeline
+    blender_assets.cats.txt          legacy catalogs (the asset library root is now library/): not used
+  modeling-wip/                      working copies (same structure as modeling/, library and project only)
 ```
 
+Only `library/` and `projects/` belong to this pipeline. Characters and standalone items are exported by hand (the game's `scripts/blender/README.md`, "Outside the scripted pipeline").
+
 - **Library**:
-  - assets only live in `assets-kit.blend`, organized by catalogs;
+  - assets only live in `assets-kit.blend`, organized by catalogs; its modeling helpers are text blocks of the file (`AGENTS.md`, "Tools stored inside the `.blend` files");
   - its materials use the atlas from `textures/`;
   - it can later be split into several files under `library/` without any change for the projects.
 - **Project**:

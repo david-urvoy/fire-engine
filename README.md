@@ -10,4 +10,4 @@ bun run dev          # compile in watch mode
 ```
 
 - Architecture, domains and conventions: [AGENTS.md](AGENTS.md).
-- Blender pipeline (environments exported as .glb + R3F code): [tools/blender/README.md](tools/blender/README.md).
+- Blender pipeline (environments exported as .glb with markers, read by the games' hand-written components): [tools/blender/README.md](tools/blender/README.md); agent procedures: [tools/blender/AGENTS.md](tools/blender/AGENTS.md).
