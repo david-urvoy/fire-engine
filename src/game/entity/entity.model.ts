@@ -1,7 +1,8 @@
 import { Quaternion, Vector3, type Vector3Like } from 'three'
 
+import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
-import { INTERACTION_MAX_DISTANCE, UP } from '../game.constants'
+import { INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
 import type { EntityRuntime, PhysicState } from './entity.types'
 
 export class Entity {
@@ -102,9 +103,9 @@ export class Entity {
 		return this.velocity.length()
 	}
 
-	turnTowards({ x, z }: Vector3Like) {
+	turnTowards({ x, z }: Vector3Like, delta: number) {
 		this._heading.setFromAxisAngle(UP, Math.atan2(x, z))
-		this.rotation.slerp(this._heading, 0.1)
+		this.rotation.slerp(this._heading, dampingFactor(TURN_SMOOTHING, delta))
 		return this
 	}
 }

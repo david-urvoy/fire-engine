@@ -3,6 +3,7 @@ import { Object3D, Vector3 } from 'three'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EntityControls } from '../controls/entity-controls.model'
+import { TURN_SMOOTHING } from '../../game.constants'
 import { Entity } from '../entity.model'
 
 const DELTA = 1 / 60
@@ -101,6 +102,17 @@ describe('Entity', () => {
 
 		expect(entity.isInRange(new Vector3(1, 0, 0))).toBe(true)
 		expect(entity.isInRange(new Vector3(5, 0, 0))).toBe(false)
+	})
+
+	it.each([30, 60, 144])('should turn at the same pace at %i fps', (fps) => {
+		const entity = createEntity()
+		const right = new Vector3(1, 0, 0)
+
+		for (let i = 0; i < fps / 2; i++) entity.turnTowards(right, 1 / fps)
+
+		const facing = new Vector3(0, 0, 1).applyQuaternion(entity.rotation)
+		const quarterTurn = Math.PI / 2
+		expect(facing.angleTo(right)).toBeCloseTo(quarterTurn * Math.exp(-TURN_SMOOTHING / 2), 5)
 	})
 })
 

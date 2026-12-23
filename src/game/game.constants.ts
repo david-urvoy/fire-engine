@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 
 export const MOVEMENT_SMOOTHING = 50
+export const TURN_SMOOTHING = 6.3
 export const POINTER_SPEED = 0.8
 
 export const GRAVITY_CONST = 9.81

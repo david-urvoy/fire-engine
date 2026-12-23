@@ -79,7 +79,7 @@ export class EntityControls {
 
 		velocity.x += (desired.x - velocity.x) * smoothing
 		velocity.z += (desired.z - velocity.z) * smoothing
-		this.entity.turnTowards(velocity)
+		this.entity.turnTowards(velocity, delta)
 	}
 
 	private avoid(desired: PlanarVector, obstacles: readonly MovingBody[]) {
