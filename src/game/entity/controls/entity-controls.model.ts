@@ -7,6 +7,9 @@ import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
 import { avoid } from './avoidance'
 
+const planarOffset = new Vector3()
+const planarVelocity = new Vector3()
+
 export class EntityControls {
 	readonly entity: Entity
 	target = new Vector3()
@@ -54,32 +57,25 @@ export class EntityControls {
 	}
 
 	step(delta: number, obstacles: readonly MovingBody[] = []) {
-		const { velocity, position } = this.entity
+		const { velocity, up } = this.entity
 
 		if (this.isMoving && this.isAtTarget() && !this.nextWaypoint()) {
 			this.isMoving = false
 			this.hasReached = true
 		}
 
-		if (!this.isMoving) {
-			velocity.x = 0
-			velocity.z = 0
-			return
-		}
+		planarVelocity.copy(velocity).projectOnPlane(up)
+		velocity.sub(planarVelocity)
+		if (!this.isMoving) return
 
-		const dx = this.target.x - position.x
-		const dz = this.target.z - position.z
-		const distance = Math.hypot(dx, dz)
-		const speed = Math.min(this.speed, distance / delta)
-		const desired = this.avoid(
-			{ x: (dx / distance) * speed, z: (dz / distance) * speed },
-			obstacles,
-		)
-		const smoothing = dampingFactor(MOVEMENT_SMOOTHING, delta)
+		const desired = this.planarOffsetToTarget()
+		desired.setLength(Math.min(this.speed, desired.length() / delta))
+		const { x, z } = this.avoid(desired, obstacles)
+		desired.set(x, desired.y, z)
 
-		velocity.x += (desired.x - velocity.x) * smoothing
-		velocity.z += (desired.z - velocity.z) * smoothing
-		this.entity.turnTowards(velocity, delta)
+		planarVelocity.lerp(desired, dampingFactor(MOVEMENT_SMOOTHING, delta))
+		velocity.add(planarVelocity)
+		this.entity.turnTowards(planarVelocity, delta)
 	}
 
 	private avoid(desired: PlanarVector, obstacles: readonly MovingBody[]) {
@@ -89,9 +85,13 @@ export class EntityControls {
 		return avoid(this.entity.position, desired, others)
 	}
 
+	private planarOffsetToTarget() {
+		const { position, up } = this.entity
+		return planarOffset.subVectors(this.target, position).projectOnPlane(up)
+	}
+
 	private isAtTarget() {
-		const { x, z } = this.entity.position
-		return Math.hypot(this.target.x - x, this.target.z - z) < POSITION_EPSILON
+		return this.planarOffsetToTarget().length() < POSITION_EPSILON
 	}
 
 	private nextWaypoint() {

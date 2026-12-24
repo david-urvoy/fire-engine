@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
-import { GravitySystem } from '../../../physics/gravity/gravity.system'
+import { GravitySystem, type GravityField } from '../../../physics/gravity/gravity.system'
 import { PhysicSystem } from '../../../physics/physic.system'
 import { GRAVITY_CONST, MAX_FRAME_DELTA } from '../../game.constants'
 import { GameLoopSystem } from '../../system/game-loop.system'
@@ -204,6 +204,64 @@ describe('GravitySystem', () => {
 		gravity.step(DELTA)
 
 		expect(entity.velocity.y).toBe(0)
+	})
+
+	function everywhere(acceleration: Vector3): GravityField {
+		return { accelerationAt: (_, target) => target.copy(acceleration) }
+	}
+
+	it('should apply the strongest field, whatever their order, then the ambient gravity', () => {
+		const gravity = new GravitySystem()
+		const accelerationAtOrigin = () => gravity.accelerationAt(new Vector3(), new Vector3())
+		const removeWeakest = gravity.addField(everywhere(new Vector3(1, 0, 0)))
+		const removeStrongest = gravity.addField(everywhere(new Vector3(0, 3, 0)))
+		const removeMiddle = gravity.addField(everywhere(new Vector3(2, 0, 0)))
+
+		expect(accelerationAtOrigin()).toEqual(new Vector3(0, 3, 0))
+		removeStrongest()
+		expect(accelerationAtOrigin()).toEqual(new Vector3(2, 0, 0))
+		removeMiddle()
+		expect(accelerationAtOrigin()).toEqual(new Vector3(1, 0, 0))
+		removeWeakest()
+		expect(accelerationAtOrigin()).toEqual(gravity.ambient)
+	})
+
+	it('should fall toward the closest of two asteroids', () => {
+		const gravity = new GravitySystem()
+		const asteroid = (center: Vector3): GravityField => ({
+			accelerationAt: (position, target) =>
+				target.subVectors(center, position).setLength(100 / center.distanceToSquared(position)),
+		})
+		gravity.addField(asteroid(new Vector3(-20, 0, 0)))
+		gravity.addField(asteroid(new Vector3(20, 0, 0)))
+		const pullAt = (x: number) => gravity.accelerationAt(new Vector3(x, 0, 0), new Vector3()).x
+
+		expect(pullAt(-5)).toBeLessThan(0)
+		expect(pullAt(5)).toBeGreaterThan(0)
+	})
+
+	it('should pull along the field and stand the entity against it', () => {
+		const { entity, gravity } = fallingEntity()
+		gravity.addField(everywhere(new Vector3(5, 0, 0)))
+		entity.velocity.set(0, 3, 0)
+
+		for (let i = 0; i < 60; i++) gravity.step(DELTA)
+
+		expect(entity.velocity.x).toBeCloseTo(5, 5)
+		expect(entity.velocity.y).toBe(3)
+		expect(entity.up.x).toBe(-1)
+	})
+
+	it('should keep the momentum and the up of a weightless entity', () => {
+		const { entity, gravity } = fallingEntity()
+		gravity.ambient.set(0, 0, 0)
+		entity.velocity.set(1, 2, 3)
+
+		gravity.step(DELTA)
+
+		expect(entity.isWeightless).toBe(true)
+		expect(entity.velocity).toEqual(new Vector3(1, 2, 3))
+		expect(entity.up).toEqual(new Vector3(0, 1, 0))
 	})
 })
 

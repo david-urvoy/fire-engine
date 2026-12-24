@@ -2,8 +2,8 @@ import type { RapierRigidBody } from '@react-three/rapier'
 import { Object3D, Vector3 } from 'three'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { EntityControls } from '../controls/entity-controls.model'
 import { TURN_SMOOTHING } from '../../game.constants'
+import { EntityControls } from '../controls/entity-controls.model'
 import { Entity } from '../entity.model'
 
 const DELTA = 1 / 60
@@ -285,6 +285,15 @@ describe('EntityControls', () => {
 			object3D.position.copy(path[1]!)
 			controls.step(DELTA)
 			expect(controls.target).toEqual(path[2])
+		})
+
+		it('should pass through a waypoint repeated under its feet', () => {
+			const here = new Vector3(0, 0, 0)
+			controls.follow([here, here, here], 1)
+
+			controls.step(DELTA)
+
+			expect(entity.velocity).toEqual(here)
 		})
 
 		it('should only flag the last waypoint as reached', () => {

@@ -1,15 +1,20 @@
-import { Quaternion, Vector3, type Vector3Like } from 'three'
+import { Matrix4, Quaternion, Vector3 } from 'three'
 
 import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
-import { INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
+import { EARTH_GRAVITY, INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
 import type { EntityRuntime, PhysicState } from './entity.types'
+
+const ORIGIN = new Vector3()
+const headingMatrix = new Matrix4()
 
 export class Entity {
 	readonly id: string
 	readonly name: string
 	readonly rotation = new Quaternion()
 	readonly velocity = new Vector3()
+	readonly gravity = EARTH_GRAVITY.clone()
+	readonly up = UP.clone()
 	physic?: PhysicState
 	readonly runtime: EntityRuntime
 	pendingTeleport?: Vector3
@@ -99,12 +104,25 @@ export class Entity {
 		return this.distanceTo(target) <= maxDistance
 	}
 
+	get isWeightless() {
+		return this.gravity.lengthSq() === 0
+	}
+
+	get verticalSpeed() {
+		return this.velocity.dot(this.up)
+	}
+
+	set verticalSpeed(speed: number) {
+		this.velocity.addScaledVector(this.up, speed - this.verticalSpeed)
+	}
+
 	getSpeed() {
 		return this.velocity.length()
 	}
 
-	turnTowards({ x, z }: Vector3Like, delta: number) {
-		this._heading.setFromAxisAngle(UP, Math.atan2(x, z))
+	turnTowards(planarDirection: Vector3, delta: number) {
+		headingMatrix.lookAt(planarDirection, ORIGIN, this.up)
+		this._heading.setFromRotationMatrix(headingMatrix)
 		this.rotation.slerp(this._heading, dampingFactor(TURN_SMOOTHING, delta))
 		return this
 	}
