@@ -1,0 +1,105 @@
+import RAPIER from '@dimforge/rapier3d-compat'
+import { Quaternion, Vector3 } from 'three'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { characterDimensions, UP } from '../../game/game.constants'
+import {
+	createCharacter,
+	DELTA,
+	initRapier,
+	PLANET_RADIUS,
+	planetField,
+} from './character-simulation'
+
+const { offset } = characterDimensions
+
+beforeAll(initRapier)
+
+describe('walking', () => {
+	it('should walk all the way around a planet, upright, at a constant speed', () => {
+		const start = new Vector3(0, PLANET_RADIUS + 0.5, 0)
+		const { entity, controls, loop, step } = createCharacter(
+			start,
+			RAPIER.ColliderDesc.ball(PLANET_RADIUS),
+		)
+		loop.gravity.addField(planetField)
+		const speed = 4
+		const forward = new Vector3()
+		const bodyUp = new Vector3()
+		let farthest = 0
+		let groundedSteps = 0
+
+		for (let i = 0; i < 30; i++) step()
+		expect(entity.position.length()).toBeCloseTo(PLANET_RADIUS + offset, 1)
+
+		const steps = Math.round((2 * Math.PI * PLANET_RADIUS) / (speed * DELTA))
+		for (let i = 0; i < steps; i++) {
+			controls.moveBy(forward.set(0, 0, 8).applyQuaternion(entity.rotation), speed)
+			step()
+
+			farthest = Math.max(farthest, entity.position.distanceTo(start))
+			if (entity.physic?.isGrounded) groundedSteps++
+			expect(bodyUp.copy(UP).applyQuaternion(entity.rotation).angleTo(entity.up)).toBeLessThan(0.1)
+			expect(entity.position.length()).toBeGreaterThan(PLANET_RADIUS - 0.05)
+			expect(entity.position.length()).toBeLessThan(PLANET_RADIUS + 0.1)
+		}
+
+		expect(farthest).toBeGreaterThan(PLANET_RADIUS * 1.9)
+		expect(groundedSteps / steps).toBeGreaterThan(0.99)
+		expect(entity.position.distanceTo(new Vector3(0, PLANET_RADIUS, 0))).toBeLessThan(2)
+	})
+
+	it('should stay on the ground of a slope on the way down', () => {
+		const slope = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 9)
+		const { entity, controls, loop, step } = createCharacter(
+			new Vector3(0, 0.8, 0),
+			RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setRotation(slope),
+		)
+		loop.gravity.ambient.set(0, -9.81, 0)
+		for (let i = 0; i < 60; i++) step()
+
+		let airborneSteps = 0
+		for (let i = 0; i < 120; i++) {
+			controls.moveBy(new Vector3(8, 0, 0), 4)
+			step()
+			if (!entity.physic?.isGrounded) airborneSteps++
+		}
+
+		expect(entity.position.x).toBeGreaterThan(7)
+		expect(airborneSteps).toBeLessThan(3)
+	})
+
+	it.each([0.03, 0.2, 0.7, 1.5, 2.9])(
+		'should land on the floor from %d m, not above it',
+		(drop) => {
+			const { entity, loop, step } = createCharacter(
+				new Vector3(0, drop, 0),
+				RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0),
+			)
+			loop.gravity.ambient.set(0, -9.81, 0)
+
+			for (let i = 0; i < 90; i++) step()
+
+			expect(entity.physic?.isGrounded).toBe(true)
+			expect(Math.abs(entity.position.y - offset)).toBeLessThan(0.01)
+		},
+	)
+
+	it('should keep its speed and height on a flat floor', () => {
+		const { entity, controls, loop, step } = createCharacter(
+			new Vector3(0, 0.5, 0),
+			RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0),
+		)
+		loop.gravity.ambient.set(0, -9.81, 0)
+		for (let i = 0; i < 60; i++) step()
+		const { x } = entity.position
+
+		for (let i = 0; i < 60; i++) {
+			controls.moveBy(new Vector3(8, 0, 0), 4)
+			step()
+		}
+
+		expect(entity.position.x - x).toBeCloseTo(4, 0)
+		expect(Math.abs(entity.position.y - offset)).toBeLessThan(0.005)
+	})
+})

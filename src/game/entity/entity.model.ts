@@ -3,7 +3,8 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
 import { EARTH_GRAVITY, INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
-import type { EntityRuntime, PhysicState } from './entity.types'
+import type { EntityRuntime } from './entity.types'
+import type { PhysicState } from './physic-state.model'
 
 const ORIGIN = new Vector3()
 const headingMatrix = new Matrix4()

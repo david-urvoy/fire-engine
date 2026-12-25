@@ -1,4 +1,5 @@
 import type { Entity } from '../game/entity/entity.model'
+import { PhysicState } from '../game/entity/physic-state.model'
 
 type PhysicEntry = {
 	entity: Entity
@@ -17,7 +18,7 @@ export class PhysicSystem {
 	}
 
 	register(entry: PhysicEntry) {
-		entry.entity.physic ??= { isGrounded: false }
+		entry.entity.physic ??= new PhysicState()
 		this.entries.set(entry.entity.id, entry)
 	}
 

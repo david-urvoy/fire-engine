@@ -5,7 +5,9 @@ import { Vector3 } from 'three'
 
 import { useEntity } from '../../game/entity/entity.context'
 import type { Entity } from '../../game/entity/entity.model'
-import { characterDimensions, GROUND_SNAP_DISTANCE } from '../../game/game.constants'
+import { characterDimensions } from '../../game/game.constants'
+
+const EXCLUDE_SENSORS = 8
 
 const displacement = new Vector3()
 const nextPosition = new Vector3()
@@ -16,7 +18,7 @@ function applyPendingTeleport(entity: Entity, body: RapierRigidBody): boolean {
 
 	teleportPosition
 		.copy(entity.pendingTeleport)
-		.setY(entity.pendingTeleport.y + characterDimensions.offset)
+		.addScaledVector(entity.up, characterDimensions.offset)
 	body.setTranslation(teleportPosition, false)
 	entity.velocity.set(0, 0, 0)
 	entity.physic.isGrounded = false
@@ -24,20 +26,20 @@ function applyPendingTeleport(entity: Entity, body: RapierRigidBody): boolean {
 	return true
 }
 
-function moveCharacter(entity: Entity, controller: KinematicCharacterController, delta: number) {
+export function moveCharacter(
+	entity: Entity,
+	controller: KinematicCharacterController,
+	delta: number,
+) {
 	const body = entity.runtime.rigidBody
 	if (!body || !entity.physic) return
 
 	if (applyPendingTeleport(entity, body)) return
 
-	const collider = body.collider(0)
+	controller.setUp(entity.up)
 	displacement.copy(entity.velocity).multiplyScalar(delta)
-	controller.computeColliderMovement(collider, displacement, 8)
-
-	if (displacement.y < 0 && controller.computedGrounded()) {
-		displacement.y -= GROUND_SNAP_DISTANCE
-		controller.computeColliderMovement(collider, displacement, 8)
-	}
+	entity.physic.snapToGround(displacement, entity.up)
+	controller.computeColliderMovement(body.collider(0), displacement, EXCLUDE_SENSORS)
 
 	const { x, y, z } = controller.computedMovement()
 
@@ -48,7 +50,7 @@ function moveCharacter(entity: Entity, controller: KinematicCharacterController,
 		)
 	}
 	body.setNextKinematicRotation(entity.rotation)
-	entity.physic.isGrounded = controller.computedGrounded()
+	entity.physic.updateGrounded(controller)
 }
 
 export function useCharacterMovement(
