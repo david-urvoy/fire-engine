@@ -1,8 +1,10 @@
 import { useFrame } from '@react-three/fiber'
 import { Vector3 } from 'three'
 
-import { characterDimensions, game, UP, useEntity } from '../../game'
+import { game, UP, useEntity } from '../../game'
 import { constrainHidingOrientation, useHidingCameraPosition } from './use-hiding-camera'
+
+const EYE_LEVEL = 0.9
 
 const eye = new Vector3()
 
@@ -12,7 +14,7 @@ function CameraPosition() {
 
 	useFrame(({ camera }, delta) => {
 		eye.copy(entity.position)
-		eye.y += characterDimensions.height * 0.9
+		eye.y += entity.size.height * EYE_LEVEL
 
 		placeCamera(camera, eye, delta)
 	})

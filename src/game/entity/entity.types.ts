@@ -3,6 +3,11 @@ import type { Object3D } from 'three'
 
 import type { Animations } from '../../animation/character-animation'
 
+export interface EntitySize {
+	height: number
+	radius: number
+}
+
 export interface EntityRuntime {
 	rigidBody?: RapierRigidBody | null
 	/** The `Entity` root group, carrying the entity position. */

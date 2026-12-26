@@ -7,7 +7,7 @@ import { Entity, type EntityProps } from '../entity/entity'
 import { eventBus } from '../game.events'
 import { Items } from './items.hooks'
 
-export type ItemProps = EntityProps &
+export type ItemProps = Omit<EntityProps, 'size'> &
 	PhysicBodyProps &
 	Omit<ThreeElements['mesh'], 'id'> & {
 		name?: string

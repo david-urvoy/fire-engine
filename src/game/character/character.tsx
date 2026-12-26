@@ -5,14 +5,21 @@ import { Visual } from '../../3d/visual/visual'
 import { Gravity, KinematicMotor } from '../../physics'
 import { Obstacle } from '../entity/controls/obstacle'
 import { Entity, type EntityProps } from '../entity/entity'
+import { useEntity } from '../entity/entity.context'
 import { characterDimensions } from '../game.constants'
 import { eventBus } from '../game.events'
 import { CharacterProvider } from './character.context'
 import type { Character as CharacterType } from './character.types'
 
-export type CharacterProps = Omit<EntityProps, 'id'> & {
+export type CharacterProps = Omit<EntityProps, 'id' | 'size'> & {
 	character: CharacterType
 	height?: number
+}
+
+function CharacterCollider() {
+	const { height, radius } = useEntity().entity.size
+
+	return <CapsuleCollider args={[height / 2 - radius, radius]} position={[0, height / 2, 0]} />
 }
 
 export function Character({
@@ -24,13 +31,10 @@ export function Character({
 	const { id } = character
 
 	return (
-		<Entity id={id} position={position}>
+		<Entity id={id} position={position} size={{ height, radius: characterDimensions.radius }}>
 			<CharacterProvider character={character}>
 				<KinematicMotor userData={{ id }} colliders={false}>
-					<CapsuleCollider
-						args={[(height - characterDimensions.radius * 2) * 0.5, characterDimensions.radius]}
-						position={[0, height * 0.5, 0]}
-					/>
+					<CharacterCollider />
 					<Visual
 						onClick={() => eventBus.emit('character_interacted', { characterId: id })}
 						interactable

@@ -30,6 +30,13 @@ describe('Entity', () => {
 		expect(entity).not.toHaveProperty('navigation')
 	})
 
+	it('should be a point unless it is given a size', () => {
+		const size = { height: 1.5, radius: 0.2 }
+
+		expect(createEntity().size).toEqual({ height: 0, radius: 0 })
+		expect(new Entity({ id: 'child', size, runtime: {} }).size).toEqual(size)
+	})
+
 	it('should store then clear a pending teleport', () => {
 		const entity = createEntity()
 		const target = new Vector3(1, 2, 3)

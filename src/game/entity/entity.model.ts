@@ -3,15 +3,17 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
 import { EARTH_GRAVITY, INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
-import type { EntityRuntime } from './entity.types'
+import type { EntityRuntime, EntitySize } from './entity.types'
 import type { PhysicState } from './physic-state.model'
 
+const POINT: EntitySize = { height: 0, radius: 0 }
 const ORIGIN = new Vector3()
 const headingMatrix = new Matrix4()
 
 export class Entity {
 	readonly id: string
 	readonly name: string
+	readonly size: EntitySize
 	readonly rotation = new Quaternion()
 	readonly velocity = new Vector3()
 	readonly gravity = EARTH_GRAVITY.clone()
@@ -29,16 +31,19 @@ export class Entity {
 	constructor({
 		id,
 		name = id,
+		size = POINT,
 		initialPosition,
 		runtime,
 	}: {
 		id: string
 		name?: string
+		size?: EntitySize
 		initialPosition?: [number, number, number]
 		runtime: EntityRuntime
 	}) {
 		this.id = id
 		this.name = name
+		this.size = size
 		this.initialPosition = new Vector3(...(initialPosition ?? [0, 0, 0]))
 		this.runtime = runtime
 	}

@@ -5,7 +5,7 @@ import { useGameLoopSystem } from '../system/game-loop.context'
 import { EntityControls } from './controls/entity-controls.model'
 import { EntityProvider } from './entity.context'
 import { Entity as EntityModel } from './entity.model'
-import type { EntityRuntime } from './entity.types'
+import type { EntityRuntime, EntitySize } from './entity.types'
 
 export type EntityProps = PropsWithChildren<{
 	id: string
@@ -14,9 +14,10 @@ export type EntityProps = PropsWithChildren<{
 	 * relative to it. Read once at mount: use `teleportTo` to move the entity afterwards.
 	 */
 	position?: [number, number, number]
+	size?: EntitySize
 }>
 
-export function Entity({ id, position, children }: EntityProps) {
+export function Entity({ id, position, size, children }: EntityProps) {
 	const { entityManager, controlsManager } = useGame()
 	const { controls: controlSystem } = useGameLoopSystem()
 	const [initialPosition] = useState(position)
@@ -24,6 +25,7 @@ export function Entity({ id, position, children }: EntityProps) {
 		() =>
 			new EntityModel({
 				id,
+				size,
 				initialPosition,
 				runtime: { object3D: null, rigidBody: null, animations: null },
 			}),
