@@ -57,7 +57,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
   - hiding: `HidingSpot`, `hidingStore`.
 - **`gltf`**: components that read the markers of a `.glb` exported from Blender (see `tools/blender/README.md`, "Markers"): `<GLTFColliders nodes>` (one `CuboidCollider` per `COL_*` box), `<GLTFZoneSensor nodes>` (`ZoneSensor` over the `ZONE_SENSOR` box, inside a `Zone`), `<GLTFPointsOfInterest nodes names>` (one `PointOfInterest` per id of `names` on its `POI_<id>` marker, radius from its `radius` extra, inside a `Zone`). Internal: `cuboid(node)` (props of a box marker: position, rotation, half sizes in its scale). `physics` and `navigation` know nothing of glTF.
 - **`lib`**: `EventBus`, `createDatabase`, `useFlag`, `useWindowFocus`, `dampingFactor`, types (`GroupProps` = `<group>` props without `id`, `Vec3`…), `LAYERS`, shadcn design system (`#design/*`, aliases in `package.json#imports`).
-- **`physics`**: `KinematicMotor`, `Gravity`. Internal: `PhysicBody`, `useCharacterController`, `GravitySystem`, `PhysicSystem`.
+- **`physics`**: `KinematicMotor`, `Gravity`. Internal: `PhysicBody`, `CharacterMotor` (the only one moving the Rapier body of a character), `GravitySystem`, `PhysicSystem`.
 - **`settings`**: `settings`, `isDev`.
 - **`time`**: `gameTime` / `useGameTime`, `GameTimeControls`, periods of the day.
 - **`ui`**: `Interface` (hosts `PauseMenu`, `MiniGameHost`, `InfoPanel`, `Reticle`, `DialogueBox`, debug), `Hud`, `PlayerMenu` (inventory, quests), `Tweaks` (leva), `WindowVisibility`. Mini-games: `defineMiniGame({ component, title, pauseGame, dismissible })`, then `defineMiniGames({ … }).open(id, config)`, which resolves to `{ status: 'success' or 'failure', result }` or `{ status: 'aborted' }`.

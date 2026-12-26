@@ -6,9 +6,8 @@ import { EntityControls } from '../../game/entity/controls/entity-controls.model
 import { Entity } from '../../game/entity/entity.model'
 import { characterDimensions } from '../../game/game.constants'
 import { GameLoopSystem } from '../../game/system/game-loop.system'
-import { createCharacterController } from '../character-controller'
 import type { GravityField } from '../gravity/gravity.system'
-import { moveCharacter } from '../motor/use-character-movement'
+import { CharacterMotor } from '../motor/character-motor.model'
 
 export const DELTA = 1 / 60
 const { height, radius } = characterDimensions
@@ -40,19 +39,19 @@ export function createCharacter(position: Vector3, ...obstacles: RAPIER.Collider
 		RAPIER.ColliderDesc.capsule(height / 2 - radius, radius).setTranslation(0, height / 2, 0),
 		body,
 	)
-	const controller = createCharacterController(world)
 	world.step()
 
 	const entity = new Entity({
 		id: 'character',
 		runtime: { rigidBody: body as unknown as RapierRigidBody },
 	})
+	const motor = new CharacterMotor(entity, world)
 	const controls = new EntityControls(entity)
 	const loop = new GameLoopSystem()
 	loop.gravity.ambient.set(0, 0, 0)
 	loop.gravity.register(entity)
 	loop.controls.register(controls)
-	loop.physic.register({ entity, move: (delta) => moveCharacter(entity, controller, delta) })
+	loop.physic.register({ entity, move: (delta) => motor.move(delta) })
 
 	const step = () => {
 		loop.step(DELTA)
