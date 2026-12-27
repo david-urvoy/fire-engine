@@ -11,7 +11,7 @@ import {
 	planetField,
 } from './character-simulation'
 
-const { offset } = characterDimensions
+const { height, offset } = characterDimensions
 
 beforeAll(initRapier)
 
@@ -39,7 +39,7 @@ describe('walking', () => {
 
 			farthest = Math.max(farthest, entity.position.distanceTo(start))
 			if (entity.physic?.isGrounded) groundedSteps++
-			expect(bodyUp.copy(UP).applyQuaternion(entity.rotation).angleTo(entity.up)).toBeLessThan(0.1)
+			expect(bodyUp.copy(UP).applyQuaternion(entity.rotation).angleTo(entity.up)).toBeLessThan(0.01)
 			expect(entity.position.length()).toBeGreaterThan(PLANET_RADIUS - 0.05)
 			expect(entity.position.length()).toBeLessThan(PLANET_RADIUS + 0.1)
 		}
@@ -67,6 +67,37 @@ describe('walking', () => {
 
 		expect(entity.position.x).toBeGreaterThan(7)
 		expect(airborneSteps).toBeLessThan(3)
+	})
+
+	it('should stand up around its center when it falls head first', () => {
+		const { entity, loop, step } = createCharacter(
+			new Vector3(0, -PLANET_RADIUS - 5, 0),
+			RAPIER.ColliderDesc.ball(PLANET_RADIUS),
+		)
+		loop.gravity.addField(planetField)
+		const bodyUp = UP.clone()
+		const center = () => entity.position.clone().addScaledVector(bodyUp, height / 2)
+		const before = center()
+
+		step()
+		bodyUp.applyQuaternion(entity.rotation)
+
+		expect(bodyUp.y).toBeCloseTo(-1)
+		expect(center().distanceTo(before)).toBeLessThan(0.01)
+	})
+
+	it.each([0.3, 0.5, 0.8])('should stand up on the floor it was lying %d m above', (altitude) => {
+		const { entity, loop, step } = createCharacter(
+			new Vector3(altitude, 0, 0),
+			RAPIER.ColliderDesc.cuboid(0.1, 5, 5).setTranslation(-0.1, 0, 0),
+		)
+		loop.gravity.ambient.set(-5, 0, 0)
+
+		for (let i = 0; i < 60; i++) step()
+
+		expect(entity.physic?.isGrounded).toBe(true)
+		expect(entity.position.x).toBeGreaterThan(0)
+		expect(entity.position.x).toBeLessThan(offset * 2)
 	})
 
 	it.each([0.03, 0.2, 0.7, 1.5, 2.9])(

@@ -43,6 +43,7 @@ export function createCharacter(position: Vector3, ...obstacles: RAPIER.Collider
 
 	const entity = new Entity({
 		id: 'character',
+		size: characterDimensions,
 		runtime: { rigidBody: body as unknown as RapierRigidBody },
 	})
 	const motor = new CharacterMotor(entity, world)

@@ -1,9 +1,9 @@
-import { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
 import { GravitySystem, type GravityField } from '../../../physics/gravity/gravity.system'
 import { PhysicSystem } from '../../../physics/physic.system'
-import { GRAVITY_CONST, MAX_FRAME_DELTA } from '../../game.constants'
+import { GRAVITY_CONST, MAX_FRAME_DELTA, UP } from '../../game.constants'
 import { GameLoopSystem } from '../../system/game-loop.system'
 import { ControlSystem } from '../controls/control.system'
 import { EntityControls } from '../controls/entity-controls.model'
@@ -250,18 +250,22 @@ describe('GravitySystem', () => {
 		expect(entity.velocity.x).toBeCloseTo(5, 5)
 		expect(entity.velocity.y).toBe(3)
 		expect(entity.up.x).toBe(-1)
+		expect(UP.clone().applyQuaternion(entity.rotation).distanceTo(entity.up)).toBeCloseTo(0)
 	})
 
 	it('should keep the momentum and the up of a weightless entity', () => {
 		const { entity, gravity } = fallingEntity()
+		const tilted = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 1)
 		gravity.ambient.set(0, 0, 0)
 		entity.velocity.set(1, 2, 3)
+		entity.rotation.copy(tilted)
 
 		gravity.step(DELTA)
 
 		expect(entity.isWeightless).toBe(true)
 		expect(entity.velocity).toEqual(new Vector3(1, 2, 3))
 		expect(entity.up).toEqual(new Vector3(0, 1, 0))
+		expect(entity.rotation).toEqual(tilted)
 	})
 })
 

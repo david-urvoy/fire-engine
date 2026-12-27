@@ -27,6 +27,8 @@ export class Entity {
 	private readonly initialPosition: Vector3
 	private readonly _position = new Vector3()
 	private readonly _heading = new Quaternion()
+	private readonly _bodyUp = new Vector3()
+	private readonly _tilt = new Quaternion()
 
 	constructor({
 		id,
@@ -124,6 +126,14 @@ export class Entity {
 
 	getSpeed() {
 		return this.velocity.length()
+	}
+
+	standUp() {
+		this._bodyUp.copy(UP).applyQuaternion(this.rotation)
+		this.up.copy(this.gravity).normalize().negate()
+		this._tilt.setFromUnitVectors(this._bodyUp, this.up)
+		this.rotation.premultiply(this._tilt).normalize()
+		return this
 	}
 
 	turnTowards(planarDirection: Vector3, delta: number) {

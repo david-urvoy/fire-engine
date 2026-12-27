@@ -4,7 +4,7 @@ import { MathUtils, Vector3 } from 'three'
 
 import type { Entity } from '../../game/entity/entity.model'
 import type { PhysicState } from '../../game/entity/physic-state.model'
-import { characterDimensions, GROUND_SNAP_DISTANCE } from '../../game/game.constants'
+import { characterDimensions, GROUND_SNAP_DISTANCE, UP } from '../../game/game.constants'
 
 const EXCLUDE_SENSORS = 8
 const SNAP_TRIGGER_DISTANCE = 1e-3
@@ -14,6 +14,7 @@ const MIN_SLOPE_SLIDE_ANGLE = MathUtils.degToRad(40)
 export class CharacterMotor {
 	private readonly controller: KinematicCharacterController
 	private readonly movement = new Vector3()
+	private readonly bodyUp = new Vector3()
 
 	constructor(
 		private readonly entity: Entity,
@@ -42,6 +43,7 @@ export class CharacterMotor {
 		if (physic.isGrounded) this.snapToGround()
 		controller.computeColliderMovement(body.collider(0), movement, EXCLUDE_SENSORS)
 		movement.copy(controller.computedMovement())
+		if (!physic.isGrounded) this.turnInPlace(body)
 		if (movement.lengthSq() > 1e-6)
 			body.setNextKinematicTranslation(movement.add(body.translation()))
 		body.setNextKinematicRotation(rotation)
@@ -67,5 +69,14 @@ export class CharacterMotor {
 	private updateGrounded(physic: PhysicState) {
 		const hasContact = physic.isGrounded || this.controller.numComputedCollisions() > 0
 		physic.isGrounded = this.controller.computedGrounded() && hasContact
+	}
+
+	private turnInPlace(body: RapierRigidBody) {
+		const { size, up } = this.entity
+		const center = size.height / 2
+		const bodyUp = this.bodyUp.copy(UP).applyQuaternion(body.rotation())
+		const reachBelowCenter = MathUtils.lerp(size.radius, center, Math.abs(bodyUp.dot(up)))
+
+		this.movement.addScaledVector(bodyUp, center).addScaledVector(up, -reachBelowCenter)
 	}
 }

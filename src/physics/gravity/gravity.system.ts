@@ -19,9 +19,10 @@ export class GravitySystem {
 		this.entities.forEach((entity) => {
 			if (!entity.physic || !entity.isEnabled) return
 
-			this.updateGravity(entity)
+			this.accelerationAt(entity.position, entity.gravity)
 			if (entity.isWeightless) return
 
+			entity.standUp()
 			if (entity.physic.isGrounded && entity.verticalSpeed <= 0) {
 				entity.verticalSpeed = 0
 				return
@@ -58,10 +59,5 @@ export class GravitySystem {
 			field.accelerationAt(position, candidate)
 			if (candidate.lengthSq() > target.lengthSq()) target.copy(candidate)
 		})
-	}
-
-	private updateGravity(entity: Entity) {
-		this.accelerationAt(entity.position, entity.gravity)
-		if (!entity.isWeightless) entity.up.copy(entity.gravity).normalize().negate()
 	}
 }
