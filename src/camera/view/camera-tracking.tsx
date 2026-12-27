@@ -1,51 +1,24 @@
-import { useFrame } from '@react-three/fiber'
-import { Vector3 } from 'three'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useMemo } from 'react'
+import { useSnapshot } from 'valtio'
 
-import { game, UP, useEntity } from '../../game'
+import { game, useEntity } from '../../game'
+import { MouseControls } from '../lock/mouse-controls'
+import { TouchControls } from '../lock/touch-lock'
+import { PlayerView } from './player-view.model'
 import { constrainHidingOrientation, useHidingCameraPosition } from './use-hiding-camera'
 
-const EYE_LEVEL = 0.9
-
-const eye = new Vector3()
-
-function CameraPosition() {
+export function CameraTracking() {
 	const { entity } = useEntity()
+	const { isMobile } = useSnapshot(game.responsive)
+	const camera = useThree(({ camera }) => camera)
+	const view = useMemo(() => new PlayerView(camera, entity), [camera, entity])
 	const placeCamera = useHidingCameraPosition()
 
-	useFrame(({ camera }, delta) => {
-		eye.copy(entity.position)
-		eye.y += entity.size.height * EYE_LEVEL
-
-		placeCamera(camera, eye, delta)
+	useFrame((_, delta) => {
+		if (!constrainHidingOrientation(camera, delta)) view.update(delta)
+		placeCamera(camera, view.eyes, delta)
 	})
 
-	return <></>
-}
-
-function CameraOrientation() {
-	const { entity } = useEntity()
-
-	useFrame(({ camera }, delta) => {
-		if (constrainHidingOrientation(camera, delta)) return
-
-		const controls = game.pointer.ref.current
-		if (!controls) return
-
-		const q = controls.getObject().quaternion.clone()
-		const yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z))
-
-		q.setFromAxisAngle(UP, yaw)
-		entity.rotation.set(q.x, q.y, q.z, q.w)
-	})
-
-	return <></>
-}
-
-export function CameraTracking() {
-	return (
-		<>
-			<CameraPosition />
-			<CameraOrientation />
-		</>
-	)
+	return isMobile ? <TouchControls view={view} /> : <MouseControls view={view} />
 }

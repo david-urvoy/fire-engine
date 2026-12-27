@@ -1,14 +1,11 @@
-import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Euler } from 'three'
 
-export function TouchControls() {
-	const { camera } = useThree()
+import type { PlayerView } from '../view/player-view.model'
+
+export function TouchControls({ view }: { view: PlayerView }) {
 	const sensitivity = 0.02
 
 	const touch = useRef({ x: 0, y: 0 })
-	const pitch = useRef(0)
-	const yaw = useRef(0)
 	const activeTouchId = useRef<number | null>(null)
 
 	const isTouchOnJoystick = useMemo(
@@ -21,10 +18,6 @@ export function TouchControls() {
 	)
 
 	useEffect(() => {
-		const euler = new Euler().copy(camera.rotation)
-		pitch.current = euler.x
-		yaw.current = euler.y
-
 		const onTouchStart = (e: TouchEvent) => {
 			if (activeTouchId.current !== null) return
 
@@ -45,12 +38,7 @@ export function TouchControls() {
 			const dx = t.clientX - touch.current.x
 			const dy = t.clientY - touch.current.y
 
-			yaw.current -= dx * sensitivity
-			pitch.current -= dy * sensitivity
-			pitch.current = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch.current))
-
-			const newRotation = new Euler(pitch.current, yaw.current, 0, 'YXZ')
-			camera.quaternion.setFromEuler(newRotation)
+			view.look(-dx * sensitivity, -dy * sensitivity)
 
 			touch.current.x = t.clientX
 			touch.current.y = t.clientY
@@ -72,7 +60,7 @@ export function TouchControls() {
 			window.removeEventListener('touchend', onTouchEnd)
 			window.removeEventListener('touchcancel', onTouchEnd)
 		}
-	}, [camera, isTouchOnJoystick])
+	}, [view, isTouchOnJoystick])
 
 	return null
 }

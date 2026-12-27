@@ -17,7 +17,7 @@ export function Joystick() {
 				: { x: (mx * PAD_WIDTH) / pointerDistance, y: (my * PAD_WIDTH) / pointerDistance }
 		api.start({ x, y, immediate: down })
 
-		gamepad.direction.set(-x, -y).divideScalar(PAD_WIDTH)
+		gamepad.direction.set(x, y).divideScalar(PAD_WIDTH)
 	}, {})
 
 	return (

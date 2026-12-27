@@ -2,10 +2,11 @@ import { PointerLockControls } from '@react-three/drei'
 import { useEffect } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { dialogueStore, game, POINTER_SPEED, useGame } from '../../game'
+import { dialogueStore, game, useGame } from '../../game'
 import { DialogueEventBlocker } from '../../ui'
-import { TouchControls } from '../lock/touch-lock'
 import { usePointerLock } from '../lock/usePointerLock'
+
+const LOCK_ONLY = 0
 
 function FirstPersonControls() {
 	const {
@@ -16,7 +17,7 @@ function FirstPersonControls() {
 	const controlsRef = usePointerLock()
 	const { entityManager } = useGame()
 
-	if (isMobile) return <TouchControls />
+	if (isMobile) return null
 
 	return (
 		<PointerLockControls
@@ -29,7 +30,7 @@ function FirstPersonControls() {
 
 				entity.runtime.rigidBody?.wakeUp()
 			}}
-			pointerSpeed={POINTER_SPEED}
+			pointerSpeed={LOCK_ONLY}
 			selector={
 				pauseMenu.isActive
 					? '#resume'

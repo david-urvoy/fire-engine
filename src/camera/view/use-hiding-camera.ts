@@ -52,7 +52,7 @@ export function constrainHidingOrientation(camera: Camera, delta: number): boole
 	const { spot } = game.hiding
 	if (!spot) return false
 
-	// Pointer lock controls re-read the camera orientation on each move: no drift.
+	// The player's view re-reads the camera orientation on each move: no drift.
 	clampView(camera.quaternion, spot.view, clamped)
 	camera.quaternion.slerp(clamped, dampingFactor(TRANSITION_LAMBDA, delta))
 	return true
