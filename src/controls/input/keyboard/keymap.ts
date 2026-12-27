@@ -35,16 +35,14 @@ export type KeymapDefinition = {
 	readonly [C in Category]: { readonly [A in keyof (typeof Keymap)[C]]: readonly string[] }
 }
 
-export type KeyBinding = { action: Action; category: Category }
+export type KeyBinding = { code: string; action: Action; category: Category }
 
 export function mapCodesToActions(keymap: KeymapDefinition) {
-	return Object.fromEntries(
-		Object.entries(keymap).flatMap(([category, actions]) =>
-			Object.entries(actions).flatMap(([action, codes]) =>
-				codes.map((code) => [code, { action, category }]),
-			),
+	const bindings = Object.entries(keymap).flatMap(([category, actions]) =>
+		Object.entries(actions).flatMap(([action, codes]) =>
+			codes.map((code) => ({ code, action, category })),
 		),
-	) as Record<string, KeyBinding>
-}
+	) as KeyBinding[]
 
-export const KEYBOARD_CODE_TO_ACTION = mapCodesToActions(Keymap)
+	return Object.groupBy(bindings, ({ code }) => code)
+}

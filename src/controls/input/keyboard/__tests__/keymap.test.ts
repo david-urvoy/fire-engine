@@ -15,19 +15,32 @@ describe('mapCodesToActions', () => {
 	it('should bind every code of the default keymap to its action', () => {
 		const bindings = mapCodesToActions(Keymap)
 
-		expect(bindings['KeyW']).toEqual({ action: 'up', category: 'movement' })
-		expect(bindings['ArrowUp']).toEqual({ action: 'up', category: 'movement' })
-		expect(bindings['KeyP']).toEqual({ action: 'pause', category: 'uiCommand' })
-		expect(bindings['Space']).toEqual({ action: 'nextDialogue', category: 'dialogue' })
+		expect(bindings['KeyW']).toMatchObject([{ action: 'up', category: 'movement' }])
+		expect(bindings['ArrowUp']).toMatchObject([{ action: 'up', category: 'movement' }])
+		expect(bindings['KeyP']).toMatchObject([{ action: 'pause', category: 'uiCommand' }])
+		expect(bindings['Space']).toMatchObject([{ action: 'nextDialogue', category: 'dialogue' }])
+	})
+
+	it('should keep every action of a shared key', () => {
+		const bindings = mapCodesToActions({
+			...Keymap,
+			action: { ...Keymap.action, interact: ['Enter'] },
+			dialogue: { nextDialogue: ['Enter'] },
+		})
+
+		expect(bindings['Enter']).toMatchObject([
+			{ action: 'interact', category: 'action' },
+			{ action: 'nextDialogue', category: 'dialogue' },
+		])
 	})
 
 	it('should follow a rebound keymap', () => {
 		const bindings = mapCodesToActions(azerty)
 
-		expect(bindings['KeyZ']).toEqual({ action: 'up', category: 'movement' })
-		expect(bindings['KeyQ']).toEqual({ action: 'left', category: 'movement' })
+		expect(bindings['KeyZ']).toMatchObject([{ action: 'up', category: 'movement' }])
+		expect(bindings['KeyQ']).toMatchObject([{ action: 'left', category: 'movement' }])
 		expect(bindings['KeyW']).toBeUndefined()
 		expect(bindings['KeyA']).toBeUndefined()
-		expect(bindings['KeyP']).toEqual({ action: 'pause', category: 'uiCommand' })
+		expect(bindings['KeyP']).toMatchObject([{ action: 'pause', category: 'uiCommand' }])
 	})
 })

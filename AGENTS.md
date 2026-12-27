@@ -49,7 +49,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **`animation`**: `CharacterAnimation`, `useBindAnimations`.
 - **`audio`**: `BackgroundAudio`, `PositionalAudio`, `AudioControls`, `audioStore`.
 - **`camera`**: `Camera` (first-person view or `OrbitControls` depending on `game.camera.type`), `CameraTracking`, `CameraTweak`, `HorizontalFov`. Internal: pointer lock (`pointer`), views, X-ray.
-- **`controls`**: `Controls`, `KeyboardControls`, `useKeyboard`, keymap (`Keymap`, `mapCodesToActions`), touch gamepad (`Gamepad`, `useJoystick`, `useActionPad`, `gamepad`), `Controllable`, `useEnableFullscreen`.
+- **`controls`**: `Controls`, `KeyboardControls`, `useKeyboard`, keymap (`Keymap`, `mapCodesToActions`: a key may trigger several actions), touch gamepad (`Gamepad`, `useJoystick`, `useActionPad`, `gamepad`), `Controllable`, `useEnableFullscreen`.
 - **`game`**:
   - core: `GameProvider`, `game`, `eventBus`, constants (`game.constants.ts`), `Entity`, `Character`, `CharacterType`, `useCharacter`, `GameLoopProvider`;
   - conversation: DSL `createDialogueBuilder<CharacterId>()` -> `DialogueDefinition`, `<Dialogues resolver>` (starts a dialogue when the character is clicked), `dialogueStore`, `DialogueSystem`, barks;

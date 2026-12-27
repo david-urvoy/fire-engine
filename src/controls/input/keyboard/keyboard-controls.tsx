@@ -5,7 +5,13 @@ import { dialogueStore } from '../../../game/conversation/dialogue/dialogue.stor
 import { miniGameStore } from '../../../ui/mini-game/mini-game.store'
 import { useKeyboardActions } from './keyboard-actions'
 import { keyboardKeys, resetKeyboardKeys } from './keyboard.store'
-import { Keymap, mapCodesToActions, type KeymapDefinition } from './keymap'
+import { Keymap, mapCodesToActions, type KeyBinding, type KeymapDefinition } from './keymap'
+
+function isEnabled({ action, category }: KeyBinding) {
+	if (miniGameStore.active) return action === 'pause'
+	if (dialogueStore.active?.locked) return category === 'dialogue'
+	return true
+}
 
 export function KeyboardControls({
 	map = Keymap,
@@ -16,29 +22,18 @@ export function KeyboardControls({
 	const { active: activeMiniGame } = useSnapshot(miniGameStore)
 	const isMiniGameActive = !!activeMiniGame
 	const keyboardActions = useKeyboardActions()
-	const codeToAction = useMemo(() => mapCodesToActions(map), [map])
+	const codeToActions = useMemo(() => mapCodesToActions(map), [map])
 
 	const toggleKey = useCallback(
-		(code: string, value: boolean) => {
-			const found = codeToAction[code]
-			if (!found) return
+		(code: string, isPressed: boolean) => {
+			const enabledBindings = codeToActions[code]?.filter(isEnabled) ?? []
 
-			const { category, action: command } = found
-
-			if (miniGameStore.active) {
-				if (value && command === 'pause') keyboardActions[command]?.()
-				return
+			for (const { action } of enabledBindings) {
+				keyboardKeys[action] = isPressed
+				if (isPressed) keyboardActions[action]?.()
 			}
-
-			if (dialogueStore.active?.locked) {
-				if (value && category === 'dialogue') keyboardActions[command]?.()
-				return
-			}
-
-			keyboardKeys[command] = value
-			if (value) keyboardActions[command]?.()
 		},
-		[keyboardActions, codeToAction],
+		[keyboardActions, codeToActions],
 	)
 
 	const downHandler = useCallback(
