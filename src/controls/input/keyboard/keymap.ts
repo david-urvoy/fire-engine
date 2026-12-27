@@ -9,6 +9,8 @@ export const Keymap = {
 	flight: {
 		thrustUp: ['Space'],
 		thrustDown: ['ShiftLeft'],
+		rollLeft: ['KeyQ'],
+		rollRight: ['KeyE'],
 		brake: ['KeyF'],
 	},
 	action: {

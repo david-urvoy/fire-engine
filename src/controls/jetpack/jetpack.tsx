@@ -6,6 +6,7 @@ import { game } from '../../game/game.store'
 import { keyboardKeys } from '../input/keyboard/keyboard.store'
 import { usePlayerDirection } from '../input/use-player-direction'
 import { JetpackModel } from './jetpack.model'
+import { RollControls } from './roll-controls'
 
 export function Jetpack() {
 	const { entity } = useEntity()
@@ -23,5 +24,5 @@ export function Jetpack() {
 		jetpack.step(delta, brake)
 	})
 
-	return null
+	return <RollControls />
 }

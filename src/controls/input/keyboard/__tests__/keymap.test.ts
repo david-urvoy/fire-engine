@@ -9,6 +9,7 @@ const azerty: KeymapDefinition = {
 		up: ['ArrowUp', 'KeyZ'],
 		left: ['ArrowLeft', 'KeyQ'],
 	},
+	flight: { ...Keymap.flight, rollLeft: ['KeyA'] },
 }
 
 describe('mapCodesToActions', () => {
@@ -43,7 +44,7 @@ describe('mapCodesToActions', () => {
 		expect(bindings['KeyZ']).toMatchObject([{ action: 'up', category: 'movement' }])
 		expect(bindings['KeyQ']).toMatchObject([{ action: 'left', category: 'movement' }])
 		expect(bindings['KeyW']).toBeUndefined()
-		expect(bindings['KeyA']).toBeUndefined()
+		expect(bindings['KeyA']).toMatchObject([{ action: 'rollLeft', category: 'flight' }])
 		expect(bindings['KeyP']).toMatchObject([{ action: 'pause', category: 'uiCommand' }])
 	})
 })
