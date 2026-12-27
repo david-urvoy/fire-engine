@@ -1,6 +1,8 @@
 import type { Entity } from '../game/entity/entity.model'
 import { PhysicState } from '../game/entity/physic-state.model'
 
+const REST_SPEED = 1e-6
+
 type PhysicEntry = {
 	entity: Entity
 	move?: (delta: number) => void
@@ -12,7 +14,7 @@ export class PhysicSystem {
 	step(delta: number) {
 		this.entries.forEach(({ entity, move }) => {
 			if (!entity.isEnabled) return
-			if (entity.getSpeed() === 0 && !entity.pendingTeleport) return
+			if (entity.getSpeed() < REST_SPEED && !entity.pendingTeleport) return
 			move?.(delta)
 		})
 	}

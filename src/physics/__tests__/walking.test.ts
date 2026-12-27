@@ -116,21 +116,39 @@ describe('walking', () => {
 		},
 	)
 
-	it('should keep its speed and height on a flat floor', () => {
-		const { entity, controls, loop, step } = createCharacter(
-			new Vector3(0, 0.5, 0),
-			RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0),
+	it('should stay still on a slope of a planet', () => {
+		const { entity, loop, step } = createCharacter(
+			new Vector3(3, PLANET_RADIUS, 5),
+			RAPIER.ColliderDesc.cuboid(15, 1, 15).setTranslation(0, PLANET_RADIUS - 2, 0),
 		)
-		loop.gravity.ambient.set(0, -9.81, 0)
-		for (let i = 0; i < 60; i++) step()
-		const { x } = entity.position
+		loop.gravity.addField(planetField)
+		for (let i = 0; i < 90; i++) step()
+		const landing = entity.position.clone()
 
-		for (let i = 0; i < 60; i++) {
-			controls.moveBy(new Vector3(8, 0, 0), 4)
-			step()
-		}
+		for (let i = 0; i < 300; i++) step()
 
-		expect(entity.position.x - x).toBeCloseTo(4, 0)
-		expect(Math.abs(entity.position.y - offset)).toBeLessThan(0.005)
+		expect(entity.physic?.isGrounded).toBe(true)
+		expect(entity.position.distanceTo(landing)).toBeLessThan(0.001)
 	})
+
+	it.each([0.05, 1, 4])(
+		'should keep its height and its speed of %d m/s on a flat floor',
+		(speed) => {
+			const { entity, controls, loop, step } = createCharacter(
+				new Vector3(0, 0.5, 0),
+				RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0),
+			)
+			loop.gravity.ambient.set(0, -9.81, 0)
+			for (let i = 0; i < 60; i++) step()
+			const { x } = entity.position
+
+			for (let i = 0; i < 60; i++) {
+				controls.moveBy(new Vector3(8, 0, 0), speed)
+				step()
+			}
+
+			expect((entity.position.x - x) / speed).toBeCloseTo(1, 1)
+			expect(Math.abs(entity.position.y - offset)).toBeLessThan(0.005)
+		},
+	)
 })

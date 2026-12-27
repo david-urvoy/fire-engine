@@ -44,8 +44,7 @@ export class CharacterMotor {
 		controller.computeColliderMovement(body.collider(0), movement, EXCLUDE_SENSORS)
 		movement.copy(controller.computedMovement())
 		if (!physic.isGrounded) this.turnInPlace(body)
-		if (movement.lengthSq() > 1e-6)
-			body.setNextKinematicTranslation(movement.add(body.translation()))
+		body.setNextKinematicTranslation(movement.add(body.translation()))
 		body.setNextKinematicRotation(rotation)
 		this.updateGrounded(physic)
 	}
