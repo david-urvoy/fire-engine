@@ -18,7 +18,10 @@ describe('mapCodesToActions', () => {
 		expect(bindings['KeyW']).toMatchObject([{ action: 'up', category: 'movement' }])
 		expect(bindings['ArrowUp']).toMatchObject([{ action: 'up', category: 'movement' }])
 		expect(bindings['KeyP']).toMatchObject([{ action: 'pause', category: 'uiCommand' }])
-		expect(bindings['Space']).toMatchObject([{ action: 'nextDialogue', category: 'dialogue' }])
+		expect(bindings['Space']).toMatchObject([
+			{ action: 'thrustUp', category: 'flight' },
+			{ action: 'nextDialogue', category: 'dialogue' },
+		])
 	})
 
 	it('should keep every action of a shared key', () => {

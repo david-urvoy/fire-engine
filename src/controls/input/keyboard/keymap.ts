@@ -6,6 +6,11 @@ export const Keymap = {
 		right: ['ArrowRight', 'KeyD'],
 		sprint: ['ShiftLeft'],
 	},
+	flight: {
+		thrustUp: ['Space'],
+		thrustDown: ['ShiftLeft'],
+		brake: ['KeyF'],
+	},
 	action: {
 		clearInventory: ['KeyX'],
 		interact: ['KeyE'],

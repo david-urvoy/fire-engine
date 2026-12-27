@@ -34,6 +34,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **Persistence**: `createDatabase({ name, version, stores })` (Dexie). Tables the engine expects: `items` (`id, collectedAt`), `quests` (`id, status`); read through `useLiveQuery` hooks.
 - **Entities**: `<Entity id position>` registers an `Entity` model and its `EntityControls` (path following, avoidance); `useEntity()` exposes them to children. `position` is only read on mount.
 - **Flight**: while `entity.physic.isFlying`, `ControlSystem` skips the entity, which keeps its momentum, changed only by gravity and by the obstacles blocking it (`CharacterMotor`: Rapier's character controller computes a movement and knows nothing of `entity.velocity`).
+- **Jetpack**: not a system but a component (`JetpackModel`, stepped by its own `useFrame`), for the player only since it reads their controls. An entity wearing one is either walking (`EntityControls`, as usual) or flying: weightless, off the ground, or thrust stronger than gravity. Flying, its momentum is also changed by the thrust and the brake.
 - **First-person view**: `PlayerView` (`camera/view/player-view.model.ts`), driven by `MouseControls` or `TouchControls`, measures yaw and pitch against the player's body (`entity.rotation`, upright along `entity.up`) and turns that body with the view; while weightless the view turns freely around its own axes, and the horizon levels out on entering a gravity field. Never read yaw or pitch from the camera's Euler angles.
 - **Characters**: `<Character character>` = `Entity` + `KinematicMotor` (capsule) + clickable `Visual` (emits `character_interacted`) + `Gravity` + `Obstacle`. The player adds `<Controllable/>` (keyboard/gamepad movement, camera, hiding).
 
@@ -50,7 +51,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **`animation`**: `CharacterAnimation`, `useBindAnimations`.
 - **`audio`**: `BackgroundAudio`, `PositionalAudio`, `AudioControls`, `audioStore`.
 - **`camera`**: `Camera` (first-person view or `OrbitControls` depending on `game.camera.type`), `CameraTracking`, `CameraTweak`, `HorizontalFov`. Internal: pointer lock (`pointer`), views, X-ray.
-- **`controls`**: `Controls`, `KeyboardControls`, `useKeyboard`, keymap (`Keymap`, `mapCodesToActions`: a key may trigger several actions), touch gamepad (`Gamepad`, `useJoystick`, `useActionPad`, `gamepad`), `Controllable`, `useEnableFullscreen`.
+- **`controls`**: `Controls`, `KeyboardControls`, `useKeyboard`, keymap (`Keymap`, `mapCodesToActions`: a key may trigger several actions, e.g. Space advances a dialogue and thrusts up; category `flight` = Space / left Shift up and down, F brake), touch gamepad (`Gamepad`, `useJoystick`, `useActionPad`, `gamepad`), `Controllable`, `Jetpack` (mount it inside the player's `Character` to equip it), `useEnableFullscreen`.
 - **`game`**:
   - core: `GameProvider`, `game`, `eventBus`, constants (`game.constants.ts`), `Entity`, `Character`, `CharacterType`, `useCharacter`, `GameLoopProvider`;
   - conversation: DSL `createDialogueBuilder<CharacterId>()` -> `DialogueDefinition`, `<Dialogues resolver>` (starts a dialogue when the character is clicked), `dialogueStore`, `DialogueSystem`, barks;

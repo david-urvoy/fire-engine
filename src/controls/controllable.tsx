@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { Vector3, type Vector2 } from 'three'
+import { Vector3 } from 'three'
 import { useSnapshot } from 'valtio'
 
 import { CameraTracking } from '../camera'
@@ -8,14 +8,7 @@ import { useEntity } from '../game'
 import { usePlayer } from '../game/character/use-player'
 import { game } from '../game/game.store'
 import { HidingController } from '../game/hiding/hiding-controller'
-import { gamepad } from './input/gamepad/gamepad.store'
-import { useKeyboardMovement } from './input/keyboard/keyboard.store'
-
-function usePlayerDirection(): [Vector2, number] {
-	const { isMobile } = useSnapshot(game.responsive)
-	const keyboardDirection = useKeyboardMovement()
-	return isMobile ? [gamepad.direction, 0.57] : keyboardDirection
-}
+import { usePlayerDirection } from './input/use-player-direction'
 
 const movement = new Vector3()
 
