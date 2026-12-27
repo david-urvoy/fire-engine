@@ -40,9 +40,10 @@ export class CharacterMotor {
 
 		controller.setUp(up)
 		movement.copy(velocity).multiplyScalar(delta)
-		if (physic.isGrounded) this.snapToGround()
+		if (physic.isGrounded && !physic.isFlying) this.snapToGround()
 		controller.computeColliderMovement(body.collider(0), movement, EXCLUDE_SENSORS)
 		movement.copy(controller.computedMovement())
+		if (physic.isFlying) this.loseBlockedSpeed()
 		if (!physic.isGrounded) this.turnInPlace(body)
 		body.setNextKinematicTranslation(movement.add(body.translation()))
 		body.setNextKinematicRotation(rotation)
@@ -59,6 +60,14 @@ export class CharacterMotor {
 		velocity.set(0, 0, 0)
 		physic.isGrounded = false
 		this.entity.teleportTo(undefined)
+	}
+
+	private loseBlockedSpeed() {
+		const { velocity } = this.entity
+		for (let i = 0; i < this.controller.numComputedCollisions(); i++) {
+			const normal = this.controller.computedCollision(i)?.normal1
+			if (normal) velocity.addScaledVector(normal, Math.max(-velocity.dot(normal), 0))
+		}
 	}
 
 	private snapToGround() {

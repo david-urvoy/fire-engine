@@ -9,8 +9,8 @@ export class ControlSystem {
 		const obstacles = Array.from(this.obstacles).filter((entity) => entity.isEnabled)
 
 		this.controls.forEach((controls) => {
-			const { entity } = controls
-			if (entity.physic && entity.isEnabled) controls.step(delta, obstacles)
+			const { isEnabled, physic } = controls.entity
+			if (isEnabled && physic && !physic.isFlying) controls.step(delta, obstacles)
 		})
 	}
 

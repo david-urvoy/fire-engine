@@ -12,7 +12,7 @@ Reusable game engine, published as `@david-urvoy/fire-engine` (GitHub Packages).
 - `bun run compile`: `tsc --build` -> `dist/` + copy of `*.glsl|vert|frag` and `assets/`. **Required for starship to see a change** (it consumes `dist/`).
 - `bun run dev`: same, in watch mode.
 - `bun run compile:check`: `tsc` only.
-- Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts`: POI registry, view clamping, player view, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, hiding, damping, mini-games.
+- Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts`: POI registry, view clamping, player view, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, hiding, damping, mini-games, and walking and flying in a real Rapier world without React (`physics/__tests__/`).
 
 ## Runtime model
 
@@ -33,6 +33,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **Events**: `eventBus` (`game/game.events.ts`) typed by `DefaultEventMap` = `character_interacted`, `item_collected`, `clear_inventory` + dialogue, quest and mini-game events. `on()` returns the unsubscribe function. `character_interacted` and `item_collected` are only emitted while the pointer is locked.
 - **Persistence**: `createDatabase({ name, version, stores })` (Dexie). Tables the engine expects: `items` (`id, collectedAt`), `quests` (`id, status`); read through `useLiveQuery` hooks.
 - **Entities**: `<Entity id position>` registers an `Entity` model and its `EntityControls` (path following, avoidance); `useEntity()` exposes them to children. `position` is only read on mount.
+- **Flight**: while `entity.physic.isFlying`, `ControlSystem` skips the entity, which keeps its momentum, changed only by gravity and by the obstacles blocking it (`CharacterMotor`: Rapier's character controller computes a movement and knows nothing of `entity.velocity`).
 - **First-person view**: `PlayerView` (`camera/view/player-view.model.ts`), driven by `MouseControls` or `TouchControls`, measures yaw and pitch against the player's body (`entity.rotation`, upright along `entity.up`) and turns that body with the view; while weightless the view turns freely around its own axes, and the horizon levels out on entering a gravity field. Never read yaw or pitch from the camera's Euler angles.
 - **Characters**: `<Character character>` = `Entity` + `KinematicMotor` (capsule) + clickable `Visual` (emits `character_interacted`) + `Gravity` + `Obstacle`. The player adds `<Controllable/>` (keyboard/gamepad movement, camera, hiding).
 
