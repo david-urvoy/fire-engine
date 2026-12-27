@@ -27,8 +27,10 @@ class InteriorConfig:
 
 # ------------------------------------------------------------------ export .glb
 
-def export_room(cfg, name, items, ceiling_items=(), markers=()):
-    """Salle -> <kebab>.glb avec les nœuds <Pascal>, <Pascal>Glass, <Pascal>Ceiling et ses repères (`markers`)."""
+def export_room(cfg, name, items, ceiling_items=(), markers=(), doors=()):
+    """Salle -> <kebab>.glb avec les nœuds <Pascal>, <Pascal>Glass, <Pascal>Ceiling et ses repères (`markers`).
+
+    doors : battants mobiles [(id, objets)], chacun dans ses nœuds <Pascal>Door<Id>(Glass), hors du visuel fusionné."""
     node = pascal(name)
     parts = gltf.merged_meshes(items, cfg.glass_material, cfg.skip_visual)
     nodes = [(node, parts["opaque"])]
@@ -40,6 +42,9 @@ def export_room(cfg, name, items, ceiling_items=(), markers=()):
             nodes.append((node + "Ceiling", ceiling["opaque"]))
         if "glass" in ceiling:
             _remove_mesh(ceiling["glass"])
+    for door, leaf_items in doors:
+        for part, mesh in gltf.merged_meshes(leaf_items, cfg.glass_material).items():
+            nodes.append((node + "Door" + pascal(door) + ("Glass" if part == "glass" else ""), mesh))
     size, changed = gltf.export_glb(nodes, os.path.join(cfg.models_dir, kebab(name) + ".glb"), markers)
     return [n for n, _ in nodes], size, changed
 

@@ -11,6 +11,9 @@ from mathutils import Matrix, Vector
 COLLIDER = "COL_"            # préfixe des colliders (empties cubes dans Blender, nœuds dans le .glb)
 POINT_OF_INTEREST = "POI_"   # préfixe des points d'intérêt (empties : position et orientation)
 ITEM = "ITEM_"               # préfixe des emplacements d'objets (empties : position et orientation)
+PANEL = "PANEL_"             # préfixe des panneaux de commande (empties : centre et orientation de leur face)
+DOOR = "DOOR_"               # préfixe des portes mobiles (empties cubes : le battant fermé)
+GRAVITY = "GRAVITY_"         # préfixe des volumes de gravité artificielle (empties cubes)
 
 
 def box_matrix(b):
@@ -24,6 +27,13 @@ def box_matrix(b):
 def empty_matrix(M, empty):
     """Matrice monde `M` d'un empty cube -> matrice du cube unité (taille d'affichage comprise)."""
     return M @ Matrix.Scale(empty.empty_display_size, 4)
+
+
+def placed_boxes(objects, prefix, world):
+    """Repères des empties cubes de `objects` dont le nom commence par `prefix`, triés par nom
+    (`world` : objet -> matrice monde)."""
+    return sorted(((o.name.split(".")[0], empty_matrix(world(o), o), {})
+                   for o in objects if o.type == 'EMPTY' and o.name.startswith(prefix)), key=lambda m: m[0])
 
 
 def is_collider(obj):
