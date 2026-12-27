@@ -1,5 +1,6 @@
 export * from './dialogue/dialogue-box'
 export * from './hud/hud'
+export * from './hud/hud-marker'
 export * from './hud/reticle'
 export * from './interface'
 export * from './mini-game'

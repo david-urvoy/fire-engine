@@ -63,7 +63,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 - **`physics`**: `KinematicMotor`, `Gravity`. Internal: `PhysicBody`, `CharacterMotor` (the only one moving the Rapier body of a character), `GravitySystem`, `PhysicSystem`.
 - **`settings`**: `settings`, `isDev`.
 - **`time`**: `gameTime` / `useGameTime`, `GameTimeControls`, periods of the day.
-- **`ui`**: `Interface` (hosts `PauseMenu`, `MiniGameHost`, `InfoPanel`, `Reticle`, `DialogueBox`, debug), `Hud`, `PlayerMenu` (inventory, quests), `Tweaks` (leva), `WindowVisibility`. Mini-games: `defineMiniGame({ component, title, pauseGame, dismissible })`, then `defineMiniGames({ … }).open(id, config)`, which resolves to `{ status: 'success' or 'failure', result }` or `{ status: 'aborted' }`.
+- **`ui`**: `Interface` (hosts `PauseMenu`, `MiniGameHost`, `InfoPanel`, `Reticle`, `DialogueBox`, debug), `Hud`, `HudMarker` (on-screen name and distance of a far place, hidden when close), `PlayerMenu` (inventory, quests), `Tweaks` (leva), `WindowVisibility`. Mini-games: `defineMiniGame({ component, title, pauseGame, dismissible })`, then `defineMiniGames({ … }).open(id, config)`, which resolves to `{ status: 'success' or 'failure', result }` or `{ status: 'aborted' }`.
 
 ## Conventions
 
