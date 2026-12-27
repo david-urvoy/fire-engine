@@ -1,7 +1,7 @@
 import { CuboidCollider } from '@react-three/rapier'
 import type { Object3D } from 'three'
 
-import { cuboid } from './cuboid'
+import { gltfCuboid } from './gltf-cuboid'
 
 /** One `CuboidCollider` per box marker whose name starts with `prefix`. */
 export function GLTFColliders({
@@ -13,5 +13,5 @@ export function GLTFColliders({
 }) {
 	return Object.entries(nodes)
 		.filter(([name]) => name.startsWith(prefix))
-		.map(([name, node]) => <CuboidCollider key={name} name={name} {...cuboid(node)} />)
+		.map(([name, node]) => <CuboidCollider key={name} name={name} {...gltfCuboid(node)} />)
 }

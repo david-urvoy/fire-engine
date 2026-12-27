@@ -1,7 +1,7 @@
 import type { Object3D } from 'three'
 
 import { GravityBox } from '../physics/gravity/gravity-fields'
-import { cuboid } from './cuboid'
+import { gltfCuboid } from './gltf-cuboid'
 
 export function GLTFGravityBoxes({
 	nodes,
@@ -14,5 +14,7 @@ export function GLTFGravityBoxes({
 }) {
 	return Object.entries(nodes)
 		.filter(([name]) => name.startsWith(prefix))
-		.map(([name, node]) => <GravityBox key={name} acceleration={acceleration} {...cuboid(node)} />)
+		.map(([name, node]) => (
+			<GravityBox key={name} acceleration={acceleration} {...gltfCuboid(node)} />
+		))
 }
