@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 
 import type { Entity } from '../../game/entity/entity.model'
-import { EARTH_GRAVITY, MAX_FALLING_SPEED } from '../../game/game.constants'
+import { EARTH_GRAVITY, MAX_FALLING_SPEED, REST_SPEED } from '../../game/game.constants'
 
 export interface GravityField {
 	accelerationAt(position: Vector3, target: Vector3): Vector3
@@ -23,7 +23,7 @@ export class GravitySystem {
 			if (entity.isWeightless) return
 
 			entity.standUp()
-			if (entity.physic.isGrounded && entity.verticalSpeed <= 0) {
+			if (entity.physic.isGrounded && entity.verticalSpeed < REST_SPEED) {
 				entity.verticalSpeed = 0
 				return
 			}

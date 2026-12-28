@@ -1,10 +1,15 @@
 import type { KinematicCharacterController, World } from '@dimforge/rapier3d-compat'
 import type { RapierRigidBody } from '@react-three/rapier'
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, Quaternion, Vector3 } from 'three'
 
 import type { Entity } from '../../game/entity/entity.model'
 import type { PhysicState } from '../../game/entity/physic-state.model'
-import { characterDimensions, GROUND_SNAP_DISTANCE, UP } from '../../game/game.constants'
+import {
+	characterDimensions,
+	GROUND_SNAP_DISTANCE,
+	REST_SPEED,
+	UP,
+} from '../../game/game.constants'
 
 const EXCLUDE_SENSORS = 8
 const SNAP_TRIGGER_DISTANCE = 1e-3
@@ -15,6 +20,7 @@ export class CharacterMotor {
 	private readonly controller: KinematicCharacterController
 	private readonly movement = new Vector3()
 	private readonly bodyUp = new Vector3()
+	private readonly groundTurn = new Quaternion()
 
 	constructor(
 		private readonly entity: Entity,
@@ -38,6 +44,9 @@ export class CharacterMotor {
 			return
 		}
 
+		if (physic.isGrounded) this.followGround(body, delta)
+		if (this.entity.getSpeed() < REST_SPEED) return
+
 		controller.setUp(up)
 		movement.copy(velocity).multiplyScalar(delta)
 		if (physic.isGrounded && !physic.isFlying) this.snapToGround()
@@ -60,6 +69,23 @@ export class CharacterMotor {
 		velocity.set(0, 0, 0)
 		physic.isGrounded = false
 		this.entity.teleportTo(undefined)
+	}
+
+	private followGround(body: RapierRigidBody, delta: number) {
+		const { position, rotation } = this.entity
+		const ground = this.colliderClosestTo(position, body)?.parent()
+		if (!ground?.isMoving()) return
+
+		const { x, y, z } = ground.angvel()
+		rotation.premultiply(this.groundTurn.set(x * delta, y * delta, z * delta, 2).normalize())
+		body.setRotation(rotation, false)
+		this.movement.copy(ground.velocityAtPoint(position)).multiplyScalar(delta)
+		body.setTranslation(this.movement.add(position), false)
+	}
+
+	private colliderClosestTo(point: Vector3, ignored: RapierRigidBody) {
+		const { world } = this
+		return world.projectPoint(point, true, EXCLUDE_SENSORS, undefined, undefined, ignored)?.collider
 	}
 
 	private loseBlockedSpeed() {

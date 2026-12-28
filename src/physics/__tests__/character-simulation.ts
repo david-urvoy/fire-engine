@@ -59,5 +59,5 @@ export function createCharacter(position: Vector3, ...obstacles: RAPIER.Collider
 		world.step()
 	}
 
-	return { entity, controls, loop, step }
+	return { entity, controls, loop, world, step }
 }

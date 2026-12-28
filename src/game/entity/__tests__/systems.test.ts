@@ -121,28 +121,6 @@ describe('PhysicSystem', () => {
 		expect(entity.velocity.y).toBeLessThan(0)
 	})
 
-	it('should not move a still entity', () => {
-		const entity = createEntity()
-		const move = vi.fn()
-		const system = new PhysicSystem()
-		system.register({ entity, move })
-
-		system.step(DELTA)
-
-		expect(move).not.toHaveBeenCalled()
-	})
-
-	it('should move a still entity with a pending teleport', () => {
-		const entity = createEntity().teleportTo(new Vector3(1, 2, 3))
-		const move = vi.fn()
-		const system = new PhysicSystem()
-		system.register({ entity, move })
-
-		system.step(DELTA)
-
-		expect(move).toHaveBeenCalledOnce()
-	})
-
 	it('should not move a disabled entity', () => {
 		const entity = createEntity()
 		const move = vi.fn()

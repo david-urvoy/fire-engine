@@ -6,6 +6,7 @@ export const POINTER_SPEED = 0.8
 
 export const GRAVITY_CONST = 9.81
 export const MAX_FALLING_SPEED = Infinity
+export const REST_SPEED = 1e-6
 
 export const INTERACTION_MAX_DISTANCE = 2
 
