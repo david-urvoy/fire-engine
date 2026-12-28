@@ -3,14 +3,13 @@ import type { MouseEvent } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { Keymap } from '../../controls/input/keyboard/keymap'
+import { useKeyLabel } from '../../controls/input/keyboard/use-key-label'
 import { game, Items } from '../../game'
 import { useOnGoingQuests } from '../../game/quest/quest-store'
 import { InventoryInterface } from './inventory-interface'
 import { playerMenuStore, type PlayerMenuTab } from './player-menu.store'
 import { QuestsInterface } from './quests-interface'
 import { CornerBrackets, padCount, Scanlines } from './terminal-frame'
-
-const MENU_KEY = Keymap.uiCommand.gameMenu[0].replace(/^Key/, '')
 
 export function PlayerMenu() {
 	const { isOpen } = useSnapshot(game.interface.playerMenu)
@@ -24,6 +23,7 @@ function PlayerMenuPanel() {
 	const { tab } = useSnapshot(playerMenuStore)
 	const items = Items.useAll()
 	const ongoingQuests = useOnGoingQuests()
+	const keyLabel = useKeyLabel()
 	const close = () => game.interface.playerMenu.close()
 
 	const closeOnBackdrop = (event: MouseEvent) => {
@@ -52,7 +52,7 @@ function PlayerMenuPanel() {
 						onClick={close}
 						className="flex items-center gap-2 border border-cyan-400/30 px-3 py-1 text-[10px] tracking-[0.3em] text-cyan-300/80 uppercase transition-colors hover:border-cyan-300 hover:bg-cyan-400/10 hover:text-cyan-100"
 					>
-						<kbd className="text-cyan-100">[{MENU_KEY}]</kbd> Close
+						<kbd className="text-cyan-100">[{keyLabel(Keymap.uiCommand.gameMenu[0])}]</kbd> Close
 					</button>
 				</header>
 
