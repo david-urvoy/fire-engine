@@ -40,36 +40,21 @@ jobs:
         id: package_version
         run: echo "VERSION=$(node -p "require('./package.json').version")" >> $GITHUB_ENV
 
-      - name: Delete existing alpha version (if exists)
-        if: contains(env.VERSION, '-alpha') # Only delete if version is an alpha version
-        run: |
-          echo "Detected alpha version: $VERSION. Checking if it exists..."
-          RESPONSE=$(curl -s -H "Authorization: token ${{ secrets.NPM_TOKEN }}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/users/david-urvoy/packages/npm/$PACKAGE_NAME/versions")
-
-          echo "API Response: $RESPONSE"
-
-          # Ensure the response is an array before using jq
-          if echo "$RESPONSE" | jq -e 'type == "array"' > /dev/null; then
-            VERSION_ID=$(echo "$RESPONSE" | jq -r ".[] | select(.name == \"$VERSION\") | .id")
-          else
-            echo "Unexpected API response. Skipping version check."
-            exit 0
-          fi
-
-          if [[ -n "$VERSION_ID" ]]; then
-            echo "Alpha version $VERSION exists with ID $VERSION_ID. Deleting..."
-            curl -X DELETE \
-              -H "Authorization: token ${{ secrets.NPM_TOKEN }}" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/users/david-urvoy/packages/npm/$PACKAGE_NAME/versions/$VERSION_ID"
-            echo "Deleted alpha version $VERSION."
-          else
-            echo "Alpha version $VERSION does not exist. Proceeding with publishing..."
-          fi
+      # Numbered after the run: renaming this file restarts the count at 1, below the published alphas.
+      - name: Number the alpha version
+        if: contains(env.VERSION, '-alpha')
+        run: npm pkg set version="$VERSION.${{ github.run_number }}"
 
       - name: Publish
         run: bunx npm publish --tag alpha
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Delete old alpha versions
+        uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ env.PACKAGE_NAME }}
+          package-type: npm
+          min-versions-to-keep: 20
+          delete-only-pre-release-versions: true
+          token: ${{ secrets.NPM_TOKEN }}

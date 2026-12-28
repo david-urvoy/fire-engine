@@ -14,6 +14,12 @@ Reusable game engine, published as `@david-urvoy/fire-engine` (GitHub Packages).
 - `bun run compile:check`: `tsc` only.
 - Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts`: POI registry, view clamping, player view, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, jetpack, hiding, damping, mini-games, and walking, flying and standing on moving ground under any gravity in a real Rapier world without React (`physics/__tests__/`).
 
+## Publishing
+
+Every push to `develop` publishes `<version>.<workflow run number>` (e.g. `0.1.0-alpha.57`) to GitHub Packages. The workflow adds the number, to alphas only: never write it in `package.json`. Only the 20 latest alphas are kept, so a game may pin one only temporarily.
+
+Change the version by hand for stable milestones only: `0.1.0` (publishable once: the next push fails until the version changes), then `0.2.0-alpha`, which also requires updating the range in `starship/package.json` (`^0.1.0-alpha` does not cover it).
+
 ## Runtime model
 
 Expected mounting on the game side (see `starship/src/game.tsx`):
