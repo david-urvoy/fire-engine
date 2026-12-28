@@ -15,7 +15,7 @@ export function HudMarker({
 	radius = 0,
 }: {
 	name: string
-	position: Vec3
+	position?: Vec3
 	radius?: number
 }) {
 	const place = useRef<Group>(null)
