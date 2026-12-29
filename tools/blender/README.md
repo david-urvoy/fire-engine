@@ -115,7 +115,6 @@ With a local Blender install, `blender -b <file>.blend -P <script>.py` does the 
 - Room nodes:
   - `<Pascal>`: every opaque face (required);
   - `<Pascal>Glass`: faces using `glass_material`, if any;
-  - `<Pascal>Ceiling`: the ceiling, if the game provides one.
   - its markers (see [Markers](#markers)).
 - Connectors (e.g. corridors): one `.glb` per level, `<connectors>-<level>.glb`, in world coordinates. Nodes: `<Connectors><Level>`, `<Connectors><Level>Glass` and their `COL_*` markers.
 - Navmeshes: `<interior>-<level>.glb`, with a single `NavMesh` node.

@@ -27,8 +27,8 @@ class InteriorConfig:
 
 # ------------------------------------------------------------------ export .glb
 
-def export_room(cfg, name, items, ceiling_items=(), markers=(), doors=()):
-    """Salle -> <kebab>.glb avec les nœuds <Pascal>, <Pascal>Glass, <Pascal>Ceiling et ses repères (`markers`).
+def export_room(cfg, name, items, markers=(), doors=()):
+    """Salle -> <kebab>.glb avec les nœuds <Pascal>, <Pascal>Glass et ses repères (`markers`).
 
     doors : battants mobiles [(id, objets)], chacun dans ses nœuds <Pascal>Door<Id>(Glass), hors du visuel fusionné."""
     node = pascal(name)
@@ -36,12 +36,6 @@ def export_room(cfg, name, items, ceiling_items=(), markers=(), doors=()):
     nodes = [(node, parts["opaque"])]
     if "glass" in parts:
         nodes.append((node + "Glass", parts["glass"]))
-    if ceiling_items:
-        ceiling = gltf.merged_meshes(ceiling_items, cfg.glass_material, cfg.skip_visual)
-        if "opaque" in ceiling:
-            nodes.append((node + "Ceiling", ceiling["opaque"]))
-        if "glass" in ceiling:
-            _remove_mesh(ceiling["glass"])
     for door, leaf_items in doors:
         for part, mesh in gltf.merged_meshes(leaf_items, cfg.glass_material).items():
             nodes.append((node + "Door" + pascal(door) + ("Glass" if part == "glass" else ""), mesh))
@@ -100,8 +94,3 @@ def zone_ids(cfg, placements):
     if duplicates:
         raise ValueError(f"identifiants de zone en double : {duplicates}")
     return zones
-
-
-def _remove_mesh(mesh):
-    import bpy
-    bpy.data.meshes.remove(mesh)
