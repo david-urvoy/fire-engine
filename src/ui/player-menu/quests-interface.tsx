@@ -2,7 +2,7 @@ import clsx from 'clsx'
 
 import { useQuests, type QuestRecord } from '../../game/quest/quest-store'
 import type { QuestStatus } from '../../game/quest/quest.types'
-import { PanelLabel } from './terminal-frame'
+import { PanelLabel } from '../terminal-frame'
 
 const STATUS_STYLES = {
 	ongoing: {

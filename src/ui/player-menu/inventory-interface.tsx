@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { useState } from 'react'
 
 import { Items, type ItemRecord } from '../../game'
-import { CornerBrackets, PanelLabel } from './terminal-frame'
+import { CornerBrackets, PanelLabel } from '../terminal-frame'
 
 const SLOTS_PER_ROW = 5
 const MIN_SLOTS = SLOTS_PER_ROW * 4

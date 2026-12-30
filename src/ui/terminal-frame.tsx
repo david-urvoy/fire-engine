@@ -1,5 +1,6 @@
-import clsx from 'clsx'
 import type { PropsWithChildren } from 'react'
+
+import { cn } from '../lib/design-system/lib/utils'
 
 const CORNERS = [
 	'top-0 left-0 border-t-2 border-l-2',
@@ -12,11 +13,7 @@ export function CornerBrackets({ className }: { className?: string }) {
 	return CORNERS.map((corner) => (
 		<span
 			key={corner}
-			className={clsx(
-				'pointer-events-none absolute size-3',
-				corner,
-				className ?? 'border-cyan-300',
-			)}
+			className={cn('pointer-events-none absolute size-3 border-cyan-300', corner, className)}
 		/>
 	))
 }
@@ -27,9 +24,18 @@ export function Scanlines() {
 	)
 }
 
-export function PanelLabel({ count, children }: PropsWithChildren<{ count?: number }>) {
+export function PanelLabel({
+	count,
+	className,
+	children,
+}: PropsWithChildren<{ count?: number; className?: string }>) {
 	return (
-		<h3 className="flex items-center gap-3 text-[10px] tracking-[0.35em] text-cyan-400/70 uppercase">
+		<h3
+			className={cn(
+				'flex items-center gap-3 text-[10px] tracking-[0.35em] text-cyan-400/70 uppercase',
+				className,
+			)}
+		>
 			<span className="h-px w-4 bg-cyan-400/60" />
 			{children}
 			{count !== undefined && <span className="text-cyan-200 tabular-nums">{padCount(count)}</span>}
