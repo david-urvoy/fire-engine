@@ -3,6 +3,7 @@ import { proxy, ref } from 'valtio'
 
 import { dampingFactor } from '../../../lib/math/damping'
 import type { MovingBody, PlanarVector } from '../../../lib/types/3d.types'
+import { dialogueStore } from '../../conversation/dialogue/dialogue.store'
 import { MOVEMENT_SMOOTHING, POSITION_EPSILON } from '../../game.constants'
 import type { Entity } from '../entity.model'
 import { avoid } from './avoidance'
@@ -28,6 +29,11 @@ export class EntityControls {
 
 	get id() {
 		return this.entity.id
+	}
+
+	/** While false, the path is kept, to be resumed afterwards. */
+	get canMove() {
+		return !dialogueStore.isTalking(this.id)
 	}
 
 	moveTo(target: Vector3Like, speed: number) {
@@ -66,7 +72,7 @@ export class EntityControls {
 
 		planarVelocity.copy(velocity).projectOnPlane(up)
 		velocity.sub(planarVelocity)
-		if (!this.isMoving) return
+		if (!this.isMoving || !this.canMove) return
 
 		const desired = this.planarOffsetToTarget()
 		desired.setLength(Math.min(this.speed, desired.length() / delta))

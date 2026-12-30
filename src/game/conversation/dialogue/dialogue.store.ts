@@ -8,4 +8,10 @@ export const dialogueStore = proxy({
 	get isLocked() {
 		return !!this.active?.locked
 	},
+	isTalking(characterId: string) {
+		return (
+			!!this.active?.involves(characterId) ||
+			this.all.some((dialogue) => dialogue.involves(characterId))
+		)
+	},
 })

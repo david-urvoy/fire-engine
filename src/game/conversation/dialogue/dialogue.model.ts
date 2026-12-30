@@ -53,6 +53,10 @@ export abstract class AbstractDialogue {
 		return this
 	}
 
+	involves(characterId: string) {
+		return this.participants.some(({ id }) => id === characterId)
+	}
+
 	private nextLine() {
 		if (!this.node) {
 			console.warn(`Node with id "${this.currentNodeId}" not found in dialogue "${this.id}".`)

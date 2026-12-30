@@ -1,8 +1,10 @@
 import { Quaternion, Vector3 } from 'three'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GravitySystem, type GravityField } from '../../../physics/gravity/gravity.system'
 import { PhysicSystem } from '../../../physics/physic.system'
+import { createDialogue } from '../../conversation/dialogue/dialogue.model'
+import { dialogueStore } from '../../conversation/dialogue/dialogue.store'
 import { GRAVITY_CONST, LANDING_DISTANCE, MAX_FRAME_DELTA, UP } from '../../game.constants'
 import { GameLoopSystem } from '../../system/game-loop.system'
 import { ControlSystem } from '../controls/control.system'
@@ -104,6 +106,93 @@ describe('ControlSystem obstacles', () => {
 		entity.disable()
 		system.step(DELTA)
 		expect(entity.getSpeed()).toBe(0)
+	})
+})
+
+describe('ControlSystem during a dialogue', () => {
+	const target = new Vector3(10, 0, 0)
+
+	function walkingEntity() {
+		const entity = createEntity()
+		const controls = new EntityControls(entity)
+		new PhysicSystem().register({ entity })
+		const system = new ControlSystem()
+		system.register(controls)
+		return { entity, controls, system }
+	}
+
+	function startDialogue(characterId: string, isNpcOnly = false) {
+		createDialogue({
+			id: 'greeting',
+			participants: [{ id: characterId }],
+			entryNodeId: 'start',
+			nodes: { start: { lines: [{ speakerId: characterId, text: 'Hello' }] } },
+			isNpcOnly,
+		})
+	}
+
+	function endDialogues() {
+		dialogueStore.active?.end()
+		Array.from(dialogueStore.all).forEach((dialogue) => dialogue.end())
+	}
+
+	const kinds = [
+		{ kind: 'with the player', isNpcOnly: false },
+		{ kind: 'between npcs', isNpcOnly: true },
+	]
+
+	beforeEach(() => {
+		vi.stubGlobal('Temporal', { Now: { instant: () => ({ epochMilliseconds: 0 }) } })
+	})
+
+	afterEach(() => {
+		endDialogues()
+		vi.unstubAllGlobals()
+	})
+
+	it.each(kinds)(
+		'should stop a walking participant $kind, then let it resume its path',
+		({ isNpcOnly }) => {
+			const { entity, controls, system } = walkingEntity()
+			controls.moveTo(target, 1)
+			system.step(DELTA)
+			entity.velocity.y = -3
+
+			startDialogue(entity.id, isNpcOnly)
+			system.step(DELTA)
+			expect(entity.velocity.x).toBe(0)
+			expect(entity.velocity.y).toBe(-3)
+
+			endDialogues()
+			system.step(DELTA)
+			expect(entity.velocity.x).toBeGreaterThan(0)
+		},
+	)
+
+	it.each(kinds)(
+		'should delay a move requested during a dialogue $kind until it ends',
+		({ isNpcOnly }) => {
+			const { entity, controls, system } = walkingEntity()
+			startDialogue(entity.id, isNpcOnly)
+
+			controls.moveTo(target, 1)
+			system.step(DELTA)
+			expect(entity.getSpeed()).toBe(0)
+
+			endDialogues()
+			system.step(DELTA)
+			expect(entity.velocity.x).toBeGreaterThan(0)
+		},
+	)
+
+	it('should not stop the other characters', () => {
+		const { entity, controls, system } = walkingEntity()
+		startDialogue('someone-else')
+
+		controls.moveTo(target, 1)
+		system.step(DELTA)
+
+		expect(entity.velocity.x).toBeGreaterThan(0)
 	})
 })
 
