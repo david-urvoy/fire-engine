@@ -8,6 +8,7 @@ import { CameraTypeIcon } from './hud/camera-type-icon'
 import { Reticle } from './hud/reticle'
 import { InfoPanel } from './info-panel/info-panel'
 import { MiniGameHost } from './mini-game/mini-game-host'
+import { Panel } from './panel'
 import { PauseMenu } from './pause-menu/pause-menu'
 
 export function Interface({ children }: PropsWithChildren) {
@@ -52,33 +53,36 @@ function DebugUI() {
 
 function HidingHint() {
 	const { spot } = useSnapshot(game.hiding)
+	const { active: dialogue } = useSnapshot(game.dialogue)
 
 	return (
-		<div
+		<Panel
 			className={clsx(
-				'absolute select-none',
-				'bottom-24 left-1/2 -translate-x-1/2',
-				'rounded-lg bg-black/40 px-6 py-2 text-center',
-				'font-bebas text-3xl text-white backdrop-blur-sm transition-opacity duration-200',
-				spot ? 'opacity-100' : 'opacity-0',
+				'absolute bottom-24 left-1/2 flex -translate-x-1/2 gap-4 px-6 py-2 text-base',
+				'transition-opacity duration-200',
+				(!spot || dialogue) && 'opacity-0',
 			)}
 		>
-			E — Leave
-		</div>
+			<span className="font-semibold">E</span>
+			<span className="text-cyan-500/70">Leave</span>
+		</Panel>
 	)
 }
 
 function InteractableLabel() {
 	const { active } = useSnapshot(game.interactable)
+	const { active: dialogue } = useSnapshot(game.dialogue)
+
+	if (!active || dialogue) return null
 
 	return (
 		<div
 			className={clsx(
-				'pointer-events-auto absolute select-none',
-				'bottom-24 left-1/2 -translate-x-1/2',
-				'rounded-lg px-6 py-2 text-center',
-				'font-bebas text-3xl text-white backdrop-blur-sm transition-opacity duration-200',
-				active ? 'bg-black/40 opacity-100' : 'opacity-0',
+				'absolute bottom-24 left-1/2 -translate-x-1/2 px-20 py-2 whitespace-nowrap select-none',
+				'border-y [border-image:linear-gradient(to_right,transparent,var(--color-cyan-300),transparent)_1]',
+				'bg-[linear-gradient(to_right,transparent,rgb(7_17_22/0.85)_30%,rgb(7_17_22/0.85)_70%,transparent)]',
+				'indent-[0.2em] font-mono text-lg font-semibold tracking-[0.2em] text-cyan-200 uppercase text-shadow-[0_0_12px_rgba(103,232,249,0.6)]',
+				'transition-opacity duration-200 starting:opacity-0',
 			)}
 		>
 			{active}
