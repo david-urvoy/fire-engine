@@ -13,8 +13,10 @@ export const DELTA = 1 / 60
 const { height, radius } = characterDimensions
 export const PLANET_RADIUS = 20
 const PLANET_GRAVITY = 5
+export const PLANET_LANDING_DISTANCE = 3
 
 export const planetField: GravityField = {
+	landingDistance: PLANET_LANDING_DISTANCE,
 	accelerationAt: (position, target) =>
 		position.length() < PLANET_RADIUS * 3
 			? target.copy(position).setLength(-PLANET_GRAVITY)

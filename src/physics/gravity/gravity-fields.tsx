@@ -4,6 +4,7 @@ import { Box3, Vector3, type Group } from 'three'
 import { GRAVITY_CONST } from '../../game/game.constants'
 import { useGameLoopSystem } from '../../game/system/game-loop.context'
 import type { Vec3 } from '../../lib/types/3d.types'
+import { landingDistanceOn } from './landing-distance'
 
 const localPoint = new Vector3()
 
@@ -85,6 +86,7 @@ export function GravitySphere({
 		if (!group) return
 
 		return gravity.addField({
+			landingDistance: landingDistanceOn(surfaceAcceleration),
 			accelerationAt: (point, target) => {
 				const distance = group.getWorldPosition(target).sub(point).length()
 				return distance <= range

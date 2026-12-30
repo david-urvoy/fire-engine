@@ -2,11 +2,12 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Euler, Quaternion, Vector3 } from 'three'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { characterDimensions } from '../../../game/game.constants'
+import { characterDimensions, LANDING_DISTANCE } from '../../../game/game.constants'
 import {
 	createCharacter,
 	DELTA,
 	initRapier,
+	PLANET_LANDING_DISTANCE,
 	PLANET_RADIUS,
 	planetField,
 } from '../../../physics/__tests__/character-simulation'
@@ -118,12 +119,35 @@ describe('JetpackModel', () => {
 
 		const altitude = center().length() - PLANET_RADIUS
 		expect(altitude).toBeGreaterThan(height)
-		expect(altitude).toBeLessThan(3)
+		expect(altitude).toBeLessThan(PLANET_LANDING_DISTANCE)
 		expect(center().distanceTo(before)).toBeCloseTo(entity.getSpeed() * DELTA, 1)
 
 		fly(120)
 		expect(entity.physic?.isFlying).toBe(false)
 		expect(isUpright()).toBe(true)
+	})
+
+	it.each([0, 5, 15, 30])('should stand up closer to a platform, arriving at %i m/s', (speed) => {
+		const { entity, loop, fly } = createPilot(
+			new Vector3(0, 4, 0),
+			RAPIER.ColliderDesc.cuboid(5, 0.5, 5).setTranslation(0, -0.5, 0),
+		)
+		loop.gravity.ambient.set(0, -4, 0)
+		entity.rotation.setFromAxisAngle(RIGHT, 2)
+		entity.velocity.set(0, -speed, 0)
+		const bodyUp = () => UPWARDS.clone().applyQuaternion(entity.rotation)
+		const altitude = () => entity.position.y + (bodyUp().y * height) / 2
+		const isUpright = () => bodyUp().angleTo(entity.up) < 0.01
+
+		while (!isUpright() && !entity.physic?.isGrounded) fly(1)
+
+		expect(altitude()).toBeGreaterThan(height / 2)
+		expect(altitude()).toBeLessThan(LANDING_DISTANCE)
+
+		fly(120)
+		expect(entity.physic?.isFlying).toBe(false)
+		expect(isUpright()).toBe(true)
+		expect(entity.position.y).toBeCloseTo(offset, 1)
 	})
 
 	it('should take off wherever its pilot looks', () => {

@@ -17,6 +17,7 @@ export const EARTH_GRAVITY = new Vector3(0, -GRAVITY_CONST, 0)
 export const POSITION_EPSILON = 0.05
 export const MAX_FRAME_DELTA = 1 / 10
 export const GROUND_SNAP_DISTANCE = 0.2
+export const LANDING_DISTANCE = 1.5
 
 export const characterDimensions = { height: 1.8, radius: 0.25, offset: 0.01 } as const
 export type CharacterDimensions = typeof characterDimensions

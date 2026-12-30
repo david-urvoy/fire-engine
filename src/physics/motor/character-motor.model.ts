@@ -9,7 +9,6 @@ import { characterDimensions, GROUND_SNAP_DISTANCE, REST_SPEED } from '../../gam
 
 const EXCLUDE_SENSORS = 8
 const SNAP_TRIGGER_DISTANCE = 1e-3
-const LANDING_DISTANCE = 3
 const MAX_SLOPE_CLIMB_ANGLE = MathUtils.degToRad(60)
 const MIN_SLOPE_SLIDE_ANGLE = MathUtils.degToRad(40)
 
@@ -51,9 +50,9 @@ export class CharacterMotor {
 		movement.copy(controller.computedMovement())
 		if (physic.isFlying) this.loseBlockedSpeed()
 
-		const groundDistance = physic.isGrounded ? 0 : this.groundDistance(body)
+		const groundDistance = physic.isGrounded ? 0 : this.groundDistance(body, physic.landingDistance)
 		if (!physic.isGrounded && this.entity.isStanding) this.turnInPlace(body, groundDistance)
-		physic.isNearGround = groundDistance < LANDING_DISTANCE
+		physic.isNearGround = groundDistance < physic.landingDistance
 
 		body.setNextKinematicTranslation(movement.add(body.translation()))
 		body.setNextKinematicRotation(rotation)
@@ -89,14 +88,14 @@ export class CharacterMotor {
 		return world.projectPoint(point, true, EXCLUDE_SENSORS, undefined, undefined, ignored)?.collider
 	}
 
-	private groundDistance(body: RapierRigidBody) {
+	private groundDistance(body: RapierRigidBody, maxDistance: number) {
 		const { entity, movement, rapier, world } = this
 		const center = movement.clone().add(body.collider(0).translation())
 		const down = entity.up.clone().negate()
 		const ray = new rapier.Ray(center, down)
 		const ground = world.castRay(
 			ray,
-			LANDING_DISTANCE,
+			maxDistance,
 			true,
 			EXCLUDE_SENSORS,
 			undefined,

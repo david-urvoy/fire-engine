@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { GravitySystem, type GravityField } from '../../../physics/gravity/gravity.system'
 import { PhysicSystem } from '../../../physics/physic.system'
-import { GRAVITY_CONST, MAX_FRAME_DELTA, UP } from '../../game.constants'
+import { GRAVITY_CONST, LANDING_DISTANCE, MAX_FRAME_DELTA, UP } from '../../game.constants'
 import { GameLoopSystem } from '../../system/game-loop.system'
 import { ControlSystem } from '../controls/control.system'
 import { EntityControls } from '../controls/entity-controls.model'
@@ -216,6 +216,20 @@ describe('GravitySystem', () => {
 
 		expect(pullAt(-5)).toBeLessThan(0)
 		expect(pullAt(5)).toBeGreaterThan(0)
+	})
+
+	it('should give the landing distance of the strongest field, a short one by default', () => {
+		const { entity, gravity } = fallingEntity()
+		const landingDistance = () => {
+			gravity.step(DELTA)
+			return entity.physic?.landingDistance
+		}
+		gravity.addField({ ...everywhere(new Vector3(0, -20, 0)), landingDistance: 12 })
+		const removeStrongest = gravity.addField(everywhere(new Vector3(0, -30, 0)))
+
+		expect(landingDistance()).toBe(LANDING_DISTANCE)
+		removeStrongest()
+		expect(landingDistance()).toBe(12)
 	})
 
 	it('should pull along the field and stand the entity against it', () => {
