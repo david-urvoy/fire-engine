@@ -9,6 +9,7 @@ import type { EntityRuntime, EntitySize } from './entity.types'
 
 export type EntityProps = PropsWithChildren<{
 	id: string
+	name?: string
 	/**
 	 * Initial position, local to the parent. Children (visual, colliders, bodies) are placed
 	 * relative to it. Read once at mount: use `teleportTo` to move the entity afterwards.
@@ -17,7 +18,7 @@ export type EntityProps = PropsWithChildren<{
 	size?: EntitySize
 }>
 
-export function Entity({ id, position, size, children }: EntityProps) {
+export function Entity({ id, name, position, size, children }: EntityProps) {
 	const { entityManager, controlsManager } = useGame()
 	const { controls: controlSystem } = useGameLoopSystem()
 	const [initialPosition] = useState(position)
@@ -25,6 +26,7 @@ export function Entity({ id, position, size, children }: EntityProps) {
 		() =>
 			new EntityModel({
 				id,
+				name,
 				size,
 				initialPosition,
 				runtime: { object3D: null, rigidBody: null, animations: null },

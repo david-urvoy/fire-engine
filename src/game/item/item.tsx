@@ -21,7 +21,7 @@ export function KinematicItem({ id, name = id, image, onClick, children, ...prop
 	if (isCollected) return null
 
 	return (
-		<Entity id={id}>
+		<Entity id={id} name={name}>
 			<KinematicMotor {...props}>
 				<Visual
 					onClick={() => {
@@ -43,7 +43,7 @@ export function DynamicItem({ id, name = id, image, onClick, children, ...props 
 	if (isCollected) return null
 
 	return (
-		<Entity id={id}>
+		<Entity id={id} name={name}>
 			<PhysicBody colliders="cuboid" type="dynamic" {...props}>
 				<Visual
 					onClick={() => {
@@ -65,7 +65,7 @@ export function FixedItem({ id, name = id, image, onClick, children, ...props }:
 	if (isCollected) return null
 
 	return (
-		<Entity id={id}>
+		<Entity id={id} name={name}>
 			<PhysicBody colliders="cuboid" type="fixed" {...props}>
 				<Visual
 					onClick={() => {

@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import { Raycaster, Vector2, type Intersection, type Object3D } from 'three'
 
-import { game, INTERACTION_MAX_DISTANCE } from '../../game'
+import { game, INTERACTION_MAX_DISTANCE, useGame } from '../../game'
 import { LAYERS } from '../../lib/enums/layers'
 
 export function Reticle() {
@@ -21,6 +21,7 @@ function ignorePlayer({ object }: Intersection) {
 
 export function useReticleInteraction() {
 	const { camera } = useThree()
+	const { entityManager } = useGame()
 
 	const raycaster = useMemo(() => {
 		const rc = new Raycaster()
@@ -48,7 +49,7 @@ export function useReticleInteraction() {
 
 		if (hit) {
 			hit.userData.isInteracting = true
-			game.interactable.set(hit.userData.entityId)
+			game.interactable.set(entityManager.get(hit.userData.entityId)?.name ?? '')
 		}
 
 		lastHit.current = hit

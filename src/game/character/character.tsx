@@ -11,7 +11,7 @@ import { eventBus } from '../game.events'
 import { CharacterProvider } from './character.context'
 import type { Character as CharacterType } from './character.types'
 
-export type CharacterProps = Omit<EntityProps, 'id' | 'size'> & {
+export type CharacterProps = Omit<EntityProps, 'id' | 'name' | 'size'> & {
 	character: CharacterType
 	height?: number
 }
@@ -28,10 +28,15 @@ export function Character({
 	height = characterDimensions.height,
 	children,
 }: CharacterProps) {
-	const { id } = character
+	const { id, firstName } = character
 
 	return (
-		<Entity id={id} position={position} size={{ height, radius: characterDimensions.radius }}>
+		<Entity
+			id={id}
+			name={firstName}
+			position={position}
+			size={{ height, radius: characterDimensions.radius }}
+		>
 			<CharacterProvider character={character}>
 				<KinematicMotor userData={{ id }} colliders={false}>
 					<CharacterCollider />
