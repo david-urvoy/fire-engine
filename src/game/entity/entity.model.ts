@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 
 import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
-import { EARTH_GRAVITY, INTERACTION_MAX_DISTANCE, TURN_SMOOTHING, UP } from '../game.constants'
+import { EARTH_GRAVITY, TURN_SMOOTHING, UP } from '../game.constants'
 import type { EntityRuntime, EntitySize } from './entity.types'
 import type { PhysicState } from './physic-state.model'
 
@@ -106,10 +106,6 @@ export class Entity {
 
 	distanceTo(target: Vector3) {
 		return this.position.distanceTo(target)
-	}
-
-	isInRange(target: Vector3, maxDistance = INTERACTION_MAX_DISTANCE) {
-		return this.distanceTo(target) <= maxDistance
 	}
 
 	get isWeightless() {

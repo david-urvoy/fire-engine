@@ -2,25 +2,23 @@ import { useEffect, useRef, type PropsWithChildren } from 'react'
 import { Mesh, type Group } from 'three'
 
 import { useEntity } from '../../game/entity/entity.context'
-import { useGame } from '../../game/game.context'
-import { game } from '../../game/game.store'
+import { INTERACTION_MAX_DISTANCE } from '../../game/game.constants'
 import type { GroupProps } from '../../lib'
 import { LAYERS } from '../../lib/enums/layers'
 
 export interface VisualProps extends GroupProps {
 	interactable?: boolean
-	/** Max distance between the controlled character and the clicked point. Defaults to `INTERACTION_MAX_DISTANCE`. */
+	/** Max distance between the camera and the clicked point. Defaults to `INTERACTION_MAX_DISTANCE`, as for the reticle's label. */
 	interactionDistance?: number
 }
 
 export function Visual({
 	interactable = false,
-	interactionDistance,
+	interactionDistance = INTERACTION_MAX_DISTANCE,
 	children,
 	onClick,
 	...props
 }: PropsWithChildren<VisualProps>) {
-	const { entityManager } = useGame()
 	const { id } = useEntity()
 	const group = useRef<Group>(null)
 
@@ -35,11 +33,7 @@ export function Visual({
 			ref={group}
 			{...props}
 			onClick={(e) => {
-				if (
-					interactable &&
-					!entityManager.get(game.controlledCharacter)?.isInRange(e.point, interactionDistance)
-				)
-					return
+				if (interactable && e.distance > interactionDistance) return
 
 				onClick?.(e)
 				e.stopPropagation()

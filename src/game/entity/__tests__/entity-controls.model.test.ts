@@ -104,13 +104,6 @@ describe('Entity', () => {
 		expect(entity.runtime.object3D.visible).toBe(true)
 	})
 
-	it('should compute range from its position', () => {
-		const entity = createEntity([0, 0, 0])
-
-		expect(entity.isInRange(new Vector3(1, 0, 0))).toBe(true)
-		expect(entity.isInRange(new Vector3(5, 0, 0))).toBe(false)
-	})
-
 	it.each([30, 60, 144])('should turn at the same pace at %i fps', (fps) => {
 		const entity = createEntity()
 		const right = new Vector3(1, 0, 0)

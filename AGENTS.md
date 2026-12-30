@@ -12,7 +12,7 @@ Reusable game engine, published as `@david-urvoy/fire-engine` (GitHub Packages).
 - `bun run compile`: `tsc --build` -> `dist/` + copy of `*.glsl|vert|frag` and `assets/`. **Required for starship to see a change** (it consumes `dist/`).
 - `bun run dev`: same, in watch mode.
 - `bun run compile:check`: `tsc` only.
-- Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts`: POI registry, view clamping, player view, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, jetpack, hiding, damping, mini-games, and walking, flying and standing on moving ground under any gravity in a real Rapier world without React (`physics/__tests__/`), landing distance.
+- Tests: `./node_modules/.bin/vitest run` (vitest resolves `@david-urvoy/fire-engine` to `src/`). Tests live in `**/__tests__/*.test.ts(x)`: POI registry, view clamping, player view, keymap, game store, dialogue model and DSL, avoidance, entity controls, systems, jetpack, hiding, damping, mini-games, reach of the clicks and of the reticle's label (`Visual` mounted in a React Three Fiber root without WebGL), and walking, flying and standing on moving ground under any gravity in a real Rapier world without React (`physics/__tests__/`), landing distance.
 
 ## Publishing
 
@@ -48,7 +48,7 @@ Expected mounting on the game side (see `starship/src/game.tsx`):
 
 ## Domains (`src/`) and main public exports
 
-- **`3d`**: `Visual` (clickable group: `interactable`, `interactionDistance`), `MaterialProvider` / `useTextureMaterial` (shared palette texture), lights (`PointLight`, `AmbientLight`, `StarLight`), `Grid`, `Bark` (3D speech bubble), `MergedGeometries`, `Adjustable`, `useSkinnedMeshGLTF`.
+- **`3d`**: `Visual` (clickable group: `interactable`, `interactionDistance`, measured from the camera like the reticle's label, which always shows up to `INTERACTION_MAX_DISTANCE`), `MaterialProvider` / `useTextureMaterial` (shared palette texture), lights (`PointLight`, `AmbientLight`, `StarLight`), `Grid`, `Bark` (3D speech bubble), `MergedGeometries`, `Adjustable`, `useSkinnedMeshGLTF`.
 - **`ai`** (navigation):
   - `NavMeshProvider` / `useLoadNavMesh(url)`: navmesh .glb loaded by Yuka, one active at a time.
   - `Zone` (registers a zone and provides `ZoneContext`; read it with `useZone()` -> `{ id, characters }`, `characters` being a Valtio set of the character ids inside) and `ZoneSensor` (sensor collider placed inside a `Zone`; updates `characters` and logs `<character> entered/left <zone>`, the character id comes from the rigid body's `userData.id` set by `Character`).
