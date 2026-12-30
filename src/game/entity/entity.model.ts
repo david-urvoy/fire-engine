@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 
 import { dampingFactor } from '../../lib/math/damping'
 import type { Vec3 } from '../../lib/types/3d.types'
-import { EARTH_GRAVITY, TURN_SMOOTHING, UP } from '../game.constants'
+import { EARTH_GRAVITY, TURN_SMOOTHING, TURN_SPEED, UP } from '../game.constants'
 import type { EntityRuntime, EntitySize } from './entity.types'
 import type { PhysicState } from './physic-state.model'
 
@@ -142,9 +142,17 @@ export class Entity {
 	}
 
 	turnTowards(planarDirection: Vector3, delta: number) {
-		headingMatrix.lookAt(planarDirection, ORIGIN, this.up)
-		this._heading.setFromRotationMatrix(headingMatrix)
-		this.rotation.slerp(this._heading, dampingFactor(TURN_SMOOTHING, delta))
+		this.rotation.slerp(this.headingTo(planarDirection), dampingFactor(TURN_SMOOTHING, delta))
 		return this
+	}
+
+	turnOnTheSpot(planarDirection: Vector3, delta: number) {
+		this.rotation.rotateTowards(this.headingTo(planarDirection), TURN_SPEED * delta)
+		return this
+	}
+
+	private headingTo(planarDirection: Vector3) {
+		headingMatrix.lookAt(planarDirection, ORIGIN, this.up)
+		return this._heading.setFromRotationMatrix(headingMatrix)
 	}
 }

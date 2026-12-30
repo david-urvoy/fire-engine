@@ -1,6 +1,7 @@
 import { ref } from 'valtio'
 
 import { eventBus } from '../../game.events'
+import { game } from '../../game.store'
 import type {
 	DialogueDefinition,
 	DialogueNode,
@@ -56,6 +57,8 @@ export abstract class AbstractDialogue {
 	involves(characterId: string) {
 		return this.participants.some(({ id }) => id === characterId)
 	}
+
+	abstract interlocutorOf(characterId: string): string | undefined
 
 	private nextLine() {
 		if (!this.node) {
@@ -155,6 +158,10 @@ export class NpcDialogue extends AbstractDialogue {
 		super(dialogue)
 	}
 
+	override interlocutorOf(characterId: string) {
+		return this.participants.find(({ id }) => id !== characterId)?.id
+	}
+
 	override end() {
 		super.end()
 		const dialogueIndex = dialogueStore.all.indexOf(this)
@@ -175,6 +182,10 @@ export class PlayerDialogue extends AbstractDialogue {
 		super(dialogue, extensions)
 		this.locked = locked
 		dialogueStore.active = this
+	}
+
+	override interlocutorOf() {
+		return game.controlledCharacter
 	}
 
 	override end() {

@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { eventBus } from '../../../game.events'
+import { game } from '../../../game.store'
 import type {
 	DialogueDefinition,
 	QuestDialogueDefinition,
@@ -110,6 +111,26 @@ describe('createDialogue', () => {
 		expect(ended.ids()).toEqual([])
 		expect(dialogueStore.active?.id).toBe('first')
 		ended.unsubscribe()
+	})
+})
+
+describe('interlocutorOf', () => {
+	it('should be the player in their own dialogue', () => {
+		game.controlledCharacter = 'player'
+		createDialogue(greeting())
+
+		expect(dialogueStore.active?.interlocutorOf()).toBe('player')
+		game.controlledCharacter = ''
+	})
+
+	it('should be the other participant between npcs', () => {
+		createDialogue({
+			...definition('ambient', { isNpcOnly: true }),
+			participants: [{ id: 'mother' }, { id: 'father' }],
+		})
+
+		expect(dialogueStore.all[0]?.interlocutorOf('mother')).toBe('father')
+		expect(dialogueStore.all[0]?.interlocutorOf('father')).toBe('mother')
 	})
 })
 

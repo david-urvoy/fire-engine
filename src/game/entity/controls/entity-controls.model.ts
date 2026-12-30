@@ -21,6 +21,7 @@ export class EntityControls {
 
 	private path: Vector3Like[] = ref([])
 	private waypointIndex = 0
+	private faced?: Vector3
 
 	constructor(entity: Entity) {
 		this.entity = ref(entity)
@@ -62,6 +63,12 @@ export class EntityControls {
 		return this
 	}
 
+	/** Turns on the spot towards `target`, until it walks again. */
+	face(target: Vector3Like) {
+		this.faced = new Vector3().copy(target)
+		return this
+	}
+
 	step(delta: number, obstacles: readonly MovingBody[] = []) {
 		const { velocity, up } = this.entity
 
@@ -72,9 +79,13 @@ export class EntityControls {
 
 		planarVelocity.copy(velocity).projectOnPlane(up)
 		velocity.sub(planarVelocity)
-		if (!this.isMoving || !this.canMove) return
+		if (!this.isMoving || !this.canMove) {
+			if (this.faced) this.entity.turnOnTheSpot(this.planarOffsetTo(this.faced), delta)
+			return
+		}
 
-		const desired = this.planarOffsetToTarget()
+		this.faced = undefined
+		const desired = this.planarOffsetTo(this.target)
 		desired.setLength(Math.min(this.speed, desired.length() / delta))
 		const { x, z } = this.avoid(desired, obstacles)
 		desired.set(x, desired.y, z)
@@ -91,13 +102,13 @@ export class EntityControls {
 		return avoid(this.entity.position, desired, others)
 	}
 
-	private planarOffsetToTarget() {
+	private planarOffsetTo(point: Vector3) {
 		const { position, up } = this.entity
-		return planarOffset.subVectors(this.target, position).projectOnPlane(up)
+		return planarOffset.subVectors(point, position).projectOnPlane(up)
 	}
 
 	private isAtTarget() {
-		return this.planarOffsetToTarget().length() < POSITION_EPSILON
+		return this.planarOffsetTo(this.target).length() < POSITION_EPSILON
 	}
 
 	private nextWaypoint() {

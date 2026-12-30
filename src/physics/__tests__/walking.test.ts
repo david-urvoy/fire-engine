@@ -16,6 +16,23 @@ const { height, offset } = characterDimensions
 beforeAll(initRapier)
 
 describe('walking', () => {
+	it('should turn the body of a still character', () => {
+		const { entity, controls, loop, step } = createCharacter(
+			new Vector3(0, 0.1, 0),
+			RAPIER.ColliderDesc.cuboid(50, 0.5, 50).setTranslation(0, -0.5, 0),
+		)
+		loop.gravity.ambient.set(0, -9.81, 0)
+		for (let i = 0; i < 60; i++) step()
+		const position = entity.position.clone()
+
+		controls.face(new Vector3(5, 0, 0))
+		for (let i = 0; i < 60; i++) step()
+
+		const { x, y, z, w } = entity.runtime.rigidBody!.rotation()
+		expect(new Vector3(0, 0, 1).applyQuaternion(new Quaternion(x, y, z, w)).x).toBeCloseTo(1, 3)
+		expect(entity.position.distanceTo(position)).toBeLessThan(1e-3)
+	})
+
 	it('should walk all the way around a planet, upright, at a constant speed', () => {
 		const start = new Vector3(0, PLANET_RADIUS + 0.5, 0)
 		const { entity, controls, loop, step } = createCharacter(

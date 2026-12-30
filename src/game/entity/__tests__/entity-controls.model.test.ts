@@ -2,7 +2,7 @@ import type { RapierRigidBody } from '@react-three/rapier'
 import { Object3D, Vector3 } from 'three'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { TURN_SMOOTHING } from '../../game.constants'
+import { TURN_SMOOTHING, TURN_SPEED } from '../../game.constants'
 import { EntityControls } from '../controls/entity-controls.model'
 import { Entity } from '../entity.model'
 
@@ -247,6 +247,56 @@ describe('EntityControls', () => {
 			for (let i = 0; i < 60; i++) controls.step(DELTA)
 
 			expect(new Vector3(0, 0, 1).applyQuaternion(entity.rotation).x).toBeCloseTo(1, 3)
+		})
+	})
+
+	describe('face', () => {
+		const directions = { left: new Vector3(1, 0, 0), behind: new Vector3(0, 0, -1) }
+		const facing = () => new Vector3(0, 0, 1).applyQuaternion(entity.rotation)
+		const stepFor = (duration: number, fps: number) => {
+			for (let i = 0; i < Math.round(duration * fps); i++) controls.step(1 / fps)
+		}
+
+		it.each([30, 60, 144])('should turn at a constant speed at %i fps', (fps) => {
+			controls.face(directions.behind)
+
+			for (const elapsed of [1 / 6, 2 / 6, 3 / 6]) {
+				stepFor(1 / 6, fps)
+				expect(Math.PI - facing().angleTo(directions.behind)).toBeCloseTo(TURN_SPEED * elapsed, 5)
+			}
+		})
+
+		it('should take a time proportional to the angle', () => {
+			const slightly = new Vector3(Math.sin(0.2), 0, Math.cos(0.2))
+			controls.face(slightly)
+			stepFor(0.2 / TURN_SPEED + DELTA, 60)
+			expect(facing().angleTo(slightly)).toBeCloseTo(0, 5)
+
+			controls.face(directions.behind)
+			stepFor(0.2 / TURN_SPEED + DELTA, 60)
+			expect(facing().angleTo(directions.behind)).toBeGreaterThan(2)
+		})
+
+		it('should stay upright and on the spot when the target is higher', () => {
+			controls.face(new Vector3(3, 2, 0))
+
+			stepFor(Math.PI / TURN_SPEED, 60)
+
+			expect(new Vector3(0, 1, 0).applyQuaternion(entity.rotation).y).toBeCloseTo(1)
+			expect(entity.getSpeed()).toBe(0)
+		})
+
+		it('should give up when walking away', () => {
+			controls.face(directions.left)
+			controls.moveTo(new Vector3(0, 0, 0.1), 1)
+			controls.step(DELTA)
+			entity.runtime.object3D = new Object3D()
+			entity.runtime.object3D.position.set(0, 0, 0.1)
+
+			stepFor(Math.PI / TURN_SPEED, 60)
+
+			expect(controls.hasReached).toBe(true)
+			expect(facing().x).toBeCloseTo(0)
 		})
 	})
 

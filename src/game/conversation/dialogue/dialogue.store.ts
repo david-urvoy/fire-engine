@@ -8,6 +8,9 @@ export const dialogueStore = proxy({
 	get isLocked() {
 		return !!this.active?.locked
 	},
+	find(dialogueId: string) {
+		return [this.active, ...this.all].find((dialogue) => dialogue?.id === dialogueId)
+	},
 	isTalking(characterId: string) {
 		return (
 			!!this.active?.involves(characterId) ||

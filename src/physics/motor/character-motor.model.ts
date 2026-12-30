@@ -41,6 +41,7 @@ export class CharacterMotor {
 		}
 
 		if (physic.isGrounded) this.followGround(body, delta)
+		body.setNextKinematicRotation(rotation)
 		if (this.entity.getSpeed() < REST_SPEED) return
 
 		controller.setUp(up)
@@ -55,7 +56,6 @@ export class CharacterMotor {
 		physic.isNearGround = groundDistance < physic.landingDistance
 
 		body.setNextKinematicTranslation(movement.add(body.translation()))
-		body.setNextKinematicRotation(rotation)
 		this.updateGrounded(physic)
 	}
 

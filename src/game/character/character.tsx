@@ -3,6 +3,7 @@ import { CapsuleCollider } from '@react-three/rapier'
 
 import { Visual } from '../../3d/visual/visual'
 import { Gravity, KinematicMotor } from '../../physics'
+import { FaceInterlocutor } from '../conversation/dialogue/face-interlocutor'
 import { Obstacle } from '../entity/controls/obstacle'
 import { Entity, type EntityProps } from '../entity/entity'
 import { useEntity } from '../entity/entity.context'
@@ -50,6 +51,7 @@ export function Character({
 				</KinematicMotor>
 				<Gravity />
 				<Obstacle />
+				<FaceInterlocutor />
 			</CharacterProvider>
 		</Entity>
 	)
