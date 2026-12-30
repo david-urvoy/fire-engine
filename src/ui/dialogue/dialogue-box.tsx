@@ -3,43 +3,58 @@ import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
-import { dialogueStore, game } from '../../game'
+import { dialogueStore, game, useGame } from '../../game'
+import { CornerBrackets, Scanlines } from '../terminal-frame'
 
 export function DialogueBox() {
+	const { entityManager } = useGame()
 	const { active: dialogue } = useSnapshot(dialogueStore)
 
 	if (!dialogue?.line) return null
 
 	const { text, speakerId } = dialogue.line
-	const isLockedDialogue = !!dialogue.locked
-	const choice = dialogue.choice
+	const options = dialogue.locked ? dialogue.choice?.options : undefined
 
 	return (
 		<div
 			id="dialogue-box"
-			className={clsx(
-				isLockedDialogue ? 'pointer-events-auto' : 'pointer-events-none',
-				'cursor-default select-none',
-				'flex flex-col items-center gap-4',
-				'rounded-lg px-6 py-4 text-center text-3xl',
-				'font-bebas text-white backdrop-blur-sm',
-			)}
+			className="absolute bottom-14 left-1/2 w-2xl max-w-full -translate-x-1/2 cursor-default select-none"
 		>
-			<p>
-				{speakerId.charAt(0).toUpperCase() + speakerId.slice(1)}: {text}
-			</p>
-			{isLockedDialogue && !!choice?.options?.length && (
-				<div className="flex gap-4">
-					{choice.options.map((choice) => (
-						<button
-							className="underline hover:bg-amber-200"
-							key={choice.label}
-							onMouseUp={() => dialogueStore.active?.choose(choice)}
-						>
-							{choice.label}
-						</button>
+			<div className="border-l-2 border-amber-300 bg-linear-to-r from-zinc-950/85 via-zinc-950/70 via-70% to-transparent pt-3 pr-12 pb-4 pl-5">
+				<p className="text-sm font-semibold text-amber-300">
+					{entityManager.get(speakerId)?.name ?? speakerId}
+				</p>
+				<p
+					key={text}
+					className="mt-1 text-xl leading-normal text-white transition-opacity duration-300 starting:opacity-0"
+				>
+					{text}
+				</p>
+			</div>
+			{!!options?.length && (
+				<ul className="pointer-events-auto mt-3 flex flex-col gap-1.5 pl-10">
+					{options.map((option) => (
+						<li key={option.label}>
+							<button
+								type="button"
+								onMouseUp={() => dialogueStore.active?.choose(option)}
+								className={clsx(
+									'group relative w-full border border-cyan-400/30 bg-[#071116]/85 px-5 py-2.5',
+									'text-left font-mono text-sm text-cyan-100 transition-all duration-200',
+									'hover:border-cyan-300/80 hover:bg-cyan-950/90 hover:text-white',
+									'hover:shadow-[0_0_16px_rgba(34,211,238,0.35),inset_0_0_12px_rgba(34,211,238,0.2)]',
+									'before:absolute before:top-1/2 before:-left-5 before:size-2 before:-translate-y-1/2 before:rounded-full',
+									'before:bg-cyan-500 before:transition-all before:duration-200',
+									'hover:before:bg-cyan-300 hover:before:shadow-[0_0_8px_rgba(103,232,249,0.9)]',
+								)}
+							>
+								<Scanlines />
+								<CornerBrackets className="size-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+								{option.label}
+							</button>
+						</li>
 					))}
-				</div>
+				</ul>
 			)}
 		</div>
 	)
