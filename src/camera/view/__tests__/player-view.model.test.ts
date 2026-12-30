@@ -3,6 +3,7 @@ import { Euler, PerspectiveCamera, Quaternion, Vector3, type Object3D } from 'th
 import { describe, expect, it } from 'vitest'
 
 import { Entity } from '../../../game/entity/entity.model'
+import { PhysicState } from '../../../game/entity/physic-state.model'
 import { characterDimensions, UP } from '../../../game/game.constants'
 import { PlayerView } from '../player-view.model'
 
@@ -18,17 +19,36 @@ function createView() {
 	const camera = new PerspectiveCamera()
 	const entity = new Entity({ id: 'player', size: characterDimensions, runtime: {} })
 	const view = new PlayerView(camera, entity)
+	const physic = new PhysicState()
+	entity.physic = physic
 
 	const attract = (up: Vector3) => {
 		entity.gravity.copy(up).multiplyScalar(-9.81)
-		entity.standUp()
+		entity.followGravity()
 	}
-	const release = () => entity.gravity.set(0, 0, 0)
+	const release = () => {
+		entity.gravity.set(0, 0, 0)
+		physic.isFlying = true
+	}
+	const land = () => {
+		physic.isNearGround = true
+		entity.followGravity()
+		physic.isFlying = false
+	}
 	const wait = (seconds: number) => {
 		for (let i = 0; i < seconds / DELTA; i++) view.update(DELTA)
 	}
 
-	return { camera, body: { quaternion: entity.rotation }, entity, view, attract, release, wait }
+	return {
+		camera,
+		body: { quaternion: entity.rotation },
+		entity,
+		view,
+		attract,
+		release,
+		land,
+		wait,
+	}
 }
 
 describe('PlayerView', () => {
@@ -78,16 +98,60 @@ describe('PlayerView', () => {
 		expect(camera.quaternion.angleTo(new Quaternion())).toBeCloseTo(0, 4)
 	})
 
-	it('should keep looking at the same point on entering a gravity field, then level the horizon', () => {
+	it('should not turn with the body while flying', () => {
 		const { camera, view, attract, release, wait } = createView()
+		release()
+		wait(DELTA)
+		view.look(0.4, 1)
+		const before = camera.quaternion.clone()
+
+		attract(new Vector3(1, -1, 0.5).normalize())
+		wait(1)
+		attract(new Vector3(-1, 1, -0.5).normalize())
+		wait(1)
+
+		expect(camera.quaternion.angleTo(before)).toBeCloseTo(0, 5)
+	})
+
+	it('should turn the body with the view just before landing, without moving the view', () => {
+		const { body, camera, entity, view, attract, release, wait } = createView()
+		release()
+		if (entity.physic) entity.physic.isNearGround = true
+		attract(UP)
+		wait(DELTA)
+		view.look(0.7, -0.5)
+		const before = camera.quaternion.clone()
+
+		wait(DELTA)
+
+		expect(camera.quaternion.angleTo(before)).toBeCloseTo(0, 5)
+		expect(upwards(body).y).toBeCloseTo(1)
+		expect(forward(body).dot(forward(camera).setY(0).normalize())).toBeCloseTo(1)
+	})
+
+	it('should turn past the zenith while flying in a gravity field', () => {
+		const { camera, view, attract, release, wait } = createView()
+		release()
+		attract(UP)
+		wait(DELTA)
+
+		view.look(0, Math.PI)
+
+		expect(upwards(camera).y).toBeCloseTo(-1)
+	})
+
+	it('should keep looking at the same point on landing, then level the horizon', () => {
+		const { camera, view, attract, release, land, wait } = createView()
 		const up = new Vector3(1, -1, 0.5).normalize()
 		release()
 		wait(DELTA)
 		camera.quaternion.setFromEuler(new Euler(0.4, 1, 2))
 		const target = forward(camera)
 		const before = camera.quaternion.clone()
-
 		attract(up)
+		wait(1)
+
+		land()
 		view.update(DELTA)
 		expect(camera.quaternion.angleTo(before)).toBeLessThan(0.2)
 
@@ -126,16 +190,20 @@ describe('PlayerView', () => {
 		expect(forward(body).dot(forward(camera).setY(0).normalize())).toBeCloseTo(1)
 	})
 
-	it('should lower the eyes to the center of a weightless body, then raise them back', () => {
-		const { view, attract, release, wait } = createView()
+	it('should lower the eyes to the center of a flying body, then raise them back near the ground', () => {
+		const { entity, view, attract, release, wait } = createView()
 		expect(view.eyes.y).toBeCloseTo(height * 0.9)
 
 		release()
-		wait(3)
+		wait(5)
 		expect(view.eyes.y).toBeCloseTo(height / 2)
 
 		attract(UP)
-		wait(3)
+		wait(5)
+		expect(view.eyes.y).toBeCloseTo(height / 2)
+
+		if (entity.physic) entity.physic.isNearGround = true
+		wait(5)
 		expect(view.eyes.y).toBeCloseTo(height * 0.9)
 	})
 

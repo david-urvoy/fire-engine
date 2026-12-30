@@ -46,7 +46,7 @@ export function createCharacter(position: Vector3, ...obstacles: RAPIER.Collider
 		size: characterDimensions,
 		runtime: { rigidBody: body as unknown as RapierRigidBody },
 	})
-	const motor = new CharacterMotor(entity, world)
+	const motor = new CharacterMotor(entity, world, RAPIER)
 	const controls = new EntityControls(entity)
 	const loop = new GameLoopSystem()
 	loop.gravity.ambient.set(0, 0, 0)

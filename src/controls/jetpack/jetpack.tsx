@@ -19,8 +19,8 @@ export function Jetpack() {
 		if (game.isPaused) return
 
 		const { thrustUp, thrustDown, brake } = keyboardKeys
-		const orientation = entity.isWeightless ? camera.quaternion : entity.rotation
-		jetpack.steer({ x: direction.x, y: +thrustUp - +thrustDown, z: direction.y }, orientation)
+		const vertical = +thrustUp - +thrustDown
+		jetpack.steer({ x: direction.x, y: vertical, z: direction.y }, camera.quaternion)
 		jetpack.step(delta, brake)
 	})
 

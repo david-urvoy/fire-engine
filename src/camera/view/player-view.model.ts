@@ -7,7 +7,7 @@ const MAX_PITCH = Math.PI / 2 - 1e-3
 const HORIZON_SMOOTHING = 3
 const EYE_LEVEL = 0.9
 const CENTER_LEVEL = 0.5
-const EYE_LEVEL_SMOOTHING = 4
+const EYE_LEVEL_SMOOTHING = 1.5
 
 export class PlayerView {
 	private readonly up: Vector3
@@ -48,17 +48,18 @@ export class PlayerView {
 	}
 
 	update(delta: number) {
-		const { isWeightless } = this.entity
-		const eyeLevel = isWeightless ? CENTER_LEVEL : EYE_LEVEL
+		const { isStanding, physic } = this.entity
+		const isFlying = physic?.isFlying ?? false
+		const eyeLevel = isStanding ? EYE_LEVEL : CENTER_LEVEL
 		this.eyeLevel = MathUtils.damp(this.eyeLevel, eyeLevel, EYE_LEVEL_SMOOTHING, delta)
 
-		if (!isWeightless) {
+		if (!isFlying) {
 			if (!this.isFree) this.leanWithBody()
 			this.levelHorizon(delta)
-			this.turnBody()
 			this.up.copy(this.entity.up)
 		}
-		this.isFree = isWeightless
+		if (isStanding) this.turnBody()
+		this.isFree = isFlying
 	}
 
 	private leanWithBody() {
@@ -72,6 +73,7 @@ export class PlayerView {
 	}
 
 	private turnBody() {
+		this.readAngles()
 		this.entity.rotation.multiply(this.rotation.setFromAxisAngle(UP, this.angles.y))
 	}
 

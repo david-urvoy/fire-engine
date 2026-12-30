@@ -10,7 +10,9 @@ export class JetpackModel {
 
 	constructor(private readonly entity: Entity) {}
 
-	steer(direction: Vector3Like, orientation: Quaternion) {
+	steer(direction: Vector3Like, view: Quaternion) {
+		const { isStanding, rotation } = this.entity
+		const orientation = isStanding ? rotation : view
 		this.thrust.copy(direction).applyQuaternion(orientation).clampLength(0, 1)
 	}
 

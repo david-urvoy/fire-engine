@@ -116,6 +116,11 @@ export class Entity {
 		return this.gravity.lengthSq() === 0
 	}
 
+	get isStanding() {
+		const { isWeightless, physic } = this
+		return !isWeightless && (!physic?.isFlying || physic.isNearGround)
+	}
+
 	get verticalSpeed() {
 		return this.velocity.dot(this.up)
 	}
@@ -128,12 +133,16 @@ export class Entity {
 		return this.velocity.length()
 	}
 
-	standUp() {
-		this._bodyUp.copy(UP).applyQuaternion(this.rotation)
+	followGravity() {
 		this.up.copy(this.gravity).normalize().negate()
+		if (this.isStanding) this.standUp()
+		return this
+	}
+
+	private standUp() {
+		this._bodyUp.copy(UP).applyQuaternion(this.rotation)
 		this._tilt.setFromUnitVectors(this._bodyUp, this.up)
 		this.rotation.premultiply(this._tilt).normalize()
-		return this
 	}
 
 	turnTowards(planarDirection: Vector3, delta: number) {

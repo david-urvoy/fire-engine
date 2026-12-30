@@ -22,7 +22,7 @@ export class GravitySystem {
 			this.accelerationAt(entity.position, entity.gravity)
 			if (entity.isWeightless) return
 
-			entity.standUp()
+			entity.followGravity()
 			if (entity.physic.isGrounded && entity.verticalSpeed < REST_SPEED) {
 				entity.verticalSpeed = 0
 				return

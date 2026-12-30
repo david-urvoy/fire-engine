@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { Vector3 } from 'three'
+import { Euler, Quaternion, Vector3 } from 'three'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { characterDimensions } from '../../../game/game.constants'
@@ -12,7 +12,7 @@ import {
 } from '../../../physics/__tests__/character-simulation'
 import { JetpackModel } from '../jetpack.model'
 
-const { offset } = characterDimensions
+const { height, offset } = characterDimensions
 const COAST = new Vector3()
 const RIGHT = new Vector3(1, 0, 0)
 const UPWARDS = new Vector3(0, 1, 0)
@@ -96,6 +96,71 @@ describe('JetpackModel', () => {
 		expect(entity.physic?.isFlying).toBe(true)
 		expect(entity.position.length()).toBeGreaterThan(PLANET_RADIUS + 1)
 	})
+
+	it('should stand up just before landing, around its center', () => {
+		const { entity, loop, fly } = createPilot(
+			new Vector3(PLANET_RADIUS + 20, 0, 0),
+			RAPIER.ColliderDesc.ball(PLANET_RADIUS),
+		)
+		loop.gravity.addField(planetField)
+		const bodyUp = () => UPWARDS.clone().applyQuaternion(entity.rotation)
+		const center = () => entity.position.clone().addScaledVector(bodyUp(), height / 2)
+		const isUpright = () => bodyUp().angleTo(entity.up) < 0.01
+
+		fly(1)
+		const orientation = entity.rotation.clone()
+		let before = center()
+		while (!isUpright() && !entity.physic?.isGrounded) {
+			expect(entity.rotation.angleTo(orientation)).toBeCloseTo(0)
+			before = center()
+			fly(1)
+		}
+
+		const altitude = center().length() - PLANET_RADIUS
+		expect(altitude).toBeGreaterThan(height)
+		expect(altitude).toBeLessThan(3)
+		expect(center().distanceTo(before)).toBeCloseTo(entity.getSpeed() * DELTA, 1)
+
+		fly(120)
+		expect(entity.physic?.isFlying).toBe(false)
+		expect(isUpright()).toBe(true)
+	})
+
+	it('should take off wherever its pilot looks', () => {
+		const { entity, jetpack, loop, step, fly } = createPilot(
+			new Vector3(0, PLANET_RADIUS + 0.1, 0),
+			RAPIER.ColliderDesc.ball(PLANET_RADIUS),
+		)
+		loop.gravity.addField(planetField)
+		fly(60)
+		const lookingDown = new Quaternion().setFromAxisAngle(RIGHT, -Math.PI / 2.1)
+
+		for (let i = 0; i < 80; i++) {
+			jetpack.steer(UPWARDS, lookingDown)
+			jetpack.step(DELTA, false)
+			step()
+		}
+
+		expect(entity.position.length()).toBeGreaterThan(PLANET_RADIUS + 2)
+	})
+
+	it.each([RIGHT, UPWARDS, new Vector3(0, 0, -1)])(
+		'should thrust along the view far from the ground, whatever the gravity (%o)',
+		(direction) => {
+			const { entity, jetpack, loop } = createPilot(new Vector3(0, PLANET_RADIUS * 2, 0))
+			loop.gravity.addField(planetField)
+			jetpack.step(DELTA, false)
+			loop.gravity.step(DELTA)
+			entity.velocity.set(0, 0, 0)
+			const view = new Quaternion().setFromEuler(new Euler(1, 2, 3))
+
+			jetpack.steer(direction, view)
+			jetpack.step(DELTA, false)
+
+			const expected = direction.clone().applyQuaternion(view)
+			expect(entity.velocity.clone().normalize().distanceTo(expected)).toBeCloseTo(0)
+		},
+	)
 
 	it('should hand the character back to its controls once removed', () => {
 		const { entity, jetpack, fly } = createPilot(new Vector3())

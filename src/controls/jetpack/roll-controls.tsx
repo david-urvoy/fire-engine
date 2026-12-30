@@ -10,7 +10,7 @@ export function RollControls() {
 	const { entity } = useEntity()
 
 	useFrame(({ camera }, delta) => {
-		if (game.isPaused || !entity.isWeightless) return
+		if (game.isPaused || !entity.physic?.isFlying) return
 
 		const { rollLeft, rollRight } = keyboardKeys
 		camera.rotateZ((+rollLeft - +rollRight) * RADIANS_PER_SECOND * delta)

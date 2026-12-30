@@ -1,30 +1,27 @@
+import type RAPIER from '@dimforge/rapier3d-compat'
 import type { KinematicCharacterController, World } from '@dimforge/rapier3d-compat'
 import type { RapierRigidBody } from '@react-three/rapier'
 import { MathUtils, Quaternion, Vector3 } from 'three'
 
 import type { Entity } from '../../game/entity/entity.model'
 import type { PhysicState } from '../../game/entity/physic-state.model'
-import {
-	characterDimensions,
-	GROUND_SNAP_DISTANCE,
-	REST_SPEED,
-	UP,
-} from '../../game/game.constants'
+import { characterDimensions, GROUND_SNAP_DISTANCE, REST_SPEED } from '../../game/game.constants'
 
 const EXCLUDE_SENSORS = 8
 const SNAP_TRIGGER_DISTANCE = 1e-3
+const LANDING_DISTANCE = 3
 const MAX_SLOPE_CLIMB_ANGLE = MathUtils.degToRad(60)
 const MIN_SLOPE_SLIDE_ANGLE = MathUtils.degToRad(40)
 
 export class CharacterMotor {
 	private readonly controller: KinematicCharacterController
 	private readonly movement = new Vector3()
-	private readonly bodyUp = new Vector3()
 	private readonly groundTurn = new Quaternion()
 
 	constructor(
 		private readonly entity: Entity,
 		private readonly world: World,
+		private readonly rapier: typeof RAPIER,
 	) {
 		this.controller = world.createCharacterController(characterDimensions.offset)
 		this.controller.setMinSlopeSlideAngle(MIN_SLOPE_SLIDE_ANGLE)
@@ -53,7 +50,11 @@ export class CharacterMotor {
 		controller.computeColliderMovement(body.collider(0), movement, EXCLUDE_SENSORS)
 		movement.copy(controller.computedMovement())
 		if (physic.isFlying) this.loseBlockedSpeed()
-		if (!physic.isGrounded) this.turnInPlace(body)
+
+		const groundDistance = physic.isGrounded ? 0 : this.groundDistance(body)
+		if (!physic.isGrounded && this.entity.isStanding) this.turnInPlace(body, groundDistance)
+		physic.isNearGround = groundDistance < LANDING_DISTANCE
+
 		body.setNextKinematicTranslation(movement.add(body.translation()))
 		body.setNextKinematicRotation(rotation)
 		this.updateGrounded(physic)
@@ -88,6 +89,23 @@ export class CharacterMotor {
 		return world.projectPoint(point, true, EXCLUDE_SENSORS, undefined, undefined, ignored)?.collider
 	}
 
+	private groundDistance(body: RapierRigidBody) {
+		const { entity, movement, rapier, world } = this
+		const center = movement.clone().add(body.collider(0).translation())
+		const down = entity.up.clone().negate()
+		const ray = new rapier.Ray(center, down)
+		const ground = world.castRay(
+			ray,
+			LANDING_DISTANCE,
+			true,
+			EXCLUDE_SENSORS,
+			undefined,
+			undefined,
+			body,
+		)
+		return ground?.timeOfImpact ?? Infinity
+	}
+
 	private loseBlockedSpeed() {
 		const { velocity } = this.entity
 		for (let i = 0; i < this.controller.numComputedCollisions(); i++) {
@@ -105,12 +123,13 @@ export class CharacterMotor {
 		physic.isGrounded = this.controller.computedGrounded() && hasContact
 	}
 
-	private turnInPlace(body: RapierRigidBody) {
+	private turnInPlace(body: RapierRigidBody, groundDistance: number) {
 		const { size, up } = this.entity
-		const center = size.height / 2
-		const bodyUp = this.bodyUp.copy(UP).applyQuaternion(body.rotation())
-		const reachBelowCenter = MathUtils.lerp(size.radius, center, Math.abs(bodyUp.dot(up)))
+		const reachBelowCenter = Math.min(size.height / 2, groundDistance - characterDimensions.offset)
 
-		this.movement.addScaledVector(bodyUp, center).addScaledVector(up, -reachBelowCenter)
+		this.movement
+			.add(body.collider(0).translation())
+			.addScaledVector(up, -reachBelowCenter)
+			.sub(body.translation())
 	}
 }
