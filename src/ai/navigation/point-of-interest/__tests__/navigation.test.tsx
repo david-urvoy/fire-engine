@@ -103,6 +103,18 @@ describe('PointOfInterestNavigation', () => {
 		expect(controls.target).toMatchObject(BAR)
 	})
 
+	it('should find its path again once pushed off the navmesh', () => {
+		reach(START)
+		reach(CORNER)
+
+		push({ x: START.x, z: CORNER.z + 0.05 })
+		vi.advanceTimersByTime(REPATH_INTERVAL)
+		controls.step(1 / 60)
+		controls.step(1 / 60)
+
+		expect(controls.target).toMatchObject(CORNER)
+	})
+
 	it('should not walk again once arrived', () => {
 		reach(START)
 		reach(CORNER)

@@ -9,8 +9,7 @@ import { useNavMesh } from '../navmesh.context'
 
 /**
  * Its path is found again every `REPATH_INTERVAL`: avoiding or bumping into another character leads off
- * the first one. It is kept while slightly off the navmesh, where Yuka may start from the wrong polygon
- * and send the character back.
+ * the first one.
  */
 export function PointOfInterestNavigation({
 	zone,
@@ -31,14 +30,12 @@ export function PointOfInterestNavigation({
 
 		const destination = new YukaVector3(...target.position)
 		const position = () => new YukaVector3(...entity.position.toArray())
-		const isOnNavMesh = () =>
-			navMesh.getRegionForPoint(position(), navMesh.epsilonContainsTest) !== null
 		const walk = () =>
 			controls.follow(navMesh.findPath(position(), destination), speed, { avoidObstacles: true })
 
 		walk()
 		const intervalId = setInterval(() => {
-			if (controls.isMoving && isOnNavMesh()) walk()
+			if (controls.isMoving) walk()
 		}, REPATH_INTERVAL)
 		return () => clearInterval(intervalId)
 	}, [navigation, zone, pointOfInterest, navMesh, entity, controls, speed])
