@@ -27,3 +27,6 @@ export type CharacterDimensions = typeof characterDimensions
 export const AVOIDANCE_HORIZON = 2
 export const AVOIDANCE_CLEARANCE = characterDimensions.radius * 2 + 0.4
 export const AVOIDANCE_STRENGTH = 3
+
+/** In ms. */
+export const REPATH_INTERVAL = 1_000

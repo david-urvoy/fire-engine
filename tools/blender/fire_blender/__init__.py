@@ -3,7 +3,7 @@
 - `gltf` : fusion d'objets en un maillage par matériau et export .glb sans matériau.
 - `boxes` : boîtes englobantes alignées (colliders) et fusion des boîtes contiguës.
 - `three` : conversion des coordonnées Blender (Z vers le haut) vers three.js (Y vers le haut).
-- `navmesh` : navmesh en polygones convexes partageant leurs sommets (compatible Yuka).
+- `navmesh` : navmesh triangulé le long de ses contours exacts (compatible Yuka).
 - `interior` : export d'un intérieur (salles, connecteurs, navmeshes) en .glb.
 - `markers` : repères des .glb (colliders, sensors, écriteaux, points d'intérêt), nœuds sans géométrie.
 - `preview` : rendu d'aperçu d'une scène sans interface.

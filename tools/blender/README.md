@@ -80,7 +80,7 @@ tools/blender/
     three.py               Blender (Z up) -> three.js (Y up) conversion, TS numbers (reports)
     gltf.py                merges objects per material, silent export without materials, markers as empties
     markers.py             markers: unit-cube boxes, marker naming (COL_, POI_, ITEM_, DOOR_, PANEL_, GRAVITY_)
-    navmesh.py             navmesh of merged rectangles with shared vertices (Yuka), oriented obstacles
+    navmesh.py             navmesh triangulated along its exact contours (Yuka), oriented obstacles
     interior.py            exports an interior (rooms, connectors, navmeshes), zone ids
     preview.py             headless preview render (Cycles CPU)
     atlas.py               palette + screens atlas and emission map
@@ -145,13 +145,14 @@ A marker is a `.glb` node without geometry (a glTF empty), exported with the roo
 
 ## Navmesh (`navmesh.py`)
 
-The game provides walkable rectangles and obstacles, in world coordinates. It inflates them itself by the agent radius, with `obj_aabb(M, object, radius)`, or `oriented_box(M, radius)` for a rotated box (a `COL_*` marker), which gives a convex polygon. Then `navmesh.build(name, walk, obst, z, collection)`:
+The game provides walkable rectangles and obstacles, in world coordinates. It inflates the obstacles itself by the agent radius, with `obj_aabb(M, object, radius)`, or `oriented_box(M, radius)` for a rotated box (a `COL_*` marker), which gives a convex polygon. Then `navmesh.build(name, walk, obst, z, collection)`:
 
-1. rasterizes on a 0.1 m grid: walkable inside `walk` and outside `obst`;
-2. removes one-cell-wide strips (morphological opening);
-3. keeps the largest connected area;
-4. covers the area with merged rectangles;
-5. adds intermediate vertices along shared edges. Polygons are convex and share their vertices, which makes them Yuka-compatible.
+1. `walkable`: subtracts the obstacles from the walkable rectangles, exactly, at any angle (`mathutils.geometry.delaunay_2d_cdt`), corners rounded to 1 cm (`SNAP`);
+2. `largest_area`: keeps the largest connected area;
+3. `contours`: extracts its outline and holes, without the vertices closer than 5 mm to the line between their neighbours (`FLATNESS`): add it to the agent radius;
+4. `triangulate`: Delaunay triangulation of these contours, without any other vertex.
+
+The number of triangles only depends on the corners of the obstacles, not on the size of the area nor on their angle. Do not cut the area further: Yuka compares two routes by the distance between the centers of their polygons, which works best with few compact triangles.
 
 The mesh sits 2 mm above the floor. The object is replaced if it already exists, and the function returns `(object, area in m²)`.
 
