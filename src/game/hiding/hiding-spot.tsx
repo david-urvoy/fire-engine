@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import type { Vector3Like } from 'three'
+import { Euler, Quaternion, type Object3D, type Vector3Like } from 'three'
 
 import { Visual } from '../../3d/visual/visual'
 import type { Vec3 } from '../../lib/types/3d.types'
@@ -13,13 +13,19 @@ export type HidingSpotProps = PropsWithChildren<{
 	viewpoint: Vec3
 	/** Floor position the player leaves to, local to the entity. */
 	exit: Vec3
-	/** World yaw the hidden view is centered on, and its max deviation on each side. */
+	/**
+	 * Yaw the hidden view is centered on, local to the entity (0 looks towards its -Z), and its max
+	 * deviation on each side.
+	 */
 	yaw: HidingView['yaw']
 	pitch?: HidingView['pitch']
 	interactionDistance?: number
 }>
 
 const toVec3 = ({ x, y, z }: Vector3Like): Vec3 => [x, y, z]
+
+const worldYaw = (object: Object3D) =>
+	new Euler().setFromQuaternion(object.getWorldQuaternion(new Quaternion()), 'YXZ').y
 
 /**
  * Makes the parent entity a hiding spot: clicking its children hides the player inside.
@@ -39,12 +45,12 @@ export function HidingSpot({
 		<Visual
 			interactable
 			interactionDistance={interactionDistance}
-			onClick={() =>
+			onClick={({ eventObject }) =>
 				hidingStore.enter({
 					id,
 					viewpoint: toVec3(entity.localToWorld(viewpoint)),
 					exit: toVec3(entity.localToWorld(exit)),
-					view: { yaw, pitch },
+					view: { yaw: { ...yaw, center: worldYaw(eventObject) + yaw.center }, pitch },
 				})
 			}
 		>

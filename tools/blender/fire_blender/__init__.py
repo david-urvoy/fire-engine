@@ -5,7 +5,7 @@
 - `three` : conversion des coordonnées Blender (Z vers le haut) vers three.js (Y vers le haut).
 - `navmesh` : navmesh triangulé le long de ses contours exacts (compatible Yuka).
 - `interior` : export d'un intérieur (salles, connecteurs, navmeshes) en .glb.
-- `markers` : repères des .glb (colliders, sensors, écriteaux, points d'intérêt), nœuds sans géométrie.
+- `markers` : repères des .glb (colliders, sensors, écriteaux, points d'intérêt, cachettes), nœuds sans géométrie.
 - `preview` : rendu d'aperçu d'une scène sans interface.
 - `atlas` : atlas de textures (palette + écrans) et sa carte d'émission.
 - `config` : lecture du pipeline.json d'un jeu (chemins de la librairie, du projet, du jeu).

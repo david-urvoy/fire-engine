@@ -1,17 +1,15 @@
 import { useCallback, useRef } from 'react'
-import { Quaternion, Vector3, type Camera } from 'three'
+import { Vector3, type Camera } from 'three'
 
 import { game } from '../../game/game.store'
 import type { HidingSpotState } from '../../game/hiding/hiding.store'
 import { dampingFactor } from '../../lib/math/damping'
-import { clampView } from './clamp-view'
 
 /** Exponential smoothing rate used while the camera moves to or from a hiding spot. */
 const TRANSITION_LAMBDA = 8
 const SNAP_DISTANCE_SQ = 1e-4
 
 const viewpoint = new Vector3()
-const clamped = new Quaternion()
 
 /**
  * Returns a frame callback placing the camera at `eye`, or at the hiding spot viewpoint while
@@ -42,18 +40,4 @@ export function useHidingCameraPosition() {
 			isTransitioning.current = false
 		}
 	}, [])
-}
-
-/**
- * While the player is hidden, eases the camera orientation back within the hiding spot view
- * bounds. Returns whether the camera is constrained by a hiding spot.
- */
-export function constrainHidingOrientation(camera: Camera, delta: number): boolean {
-	const { spot } = game.hiding
-	if (!spot) return false
-
-	// The player's view re-reads the camera orientation on each move: no drift.
-	clampView(camera.quaternion, spot.view, clamped)
-	camera.quaternion.slerp(clamped, dampingFactor(TRANSITION_LAMBDA, delta))
-	return true
 }

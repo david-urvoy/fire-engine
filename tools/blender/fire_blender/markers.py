@@ -14,6 +14,7 @@ ITEM = "ITEM_"               # préfixe des emplacements d'objets (empties : pos
 PANEL = "PANEL_"             # préfixe des panneaux de commande (empties : centre et orientation de leur face)
 DOOR = "DOOR_"               # préfixe des portes mobiles (empties cubes : le battant fermé)
 GRAVITY = "GRAVITY_"         # préfixe des volumes de gravité artificielle (empties cubes)
+HIDING_SPOT = "HIDING_"      # préfixe des cachettes (empties cubes : le meuble, sa face avant vers -Y)
 
 
 def box_matrix(b):
