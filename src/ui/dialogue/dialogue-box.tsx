@@ -4,7 +4,38 @@ import { useEffect, useRef } from 'react'
 import { useSnapshot } from 'valtio'
 
 import { dialogueStore, game, useGame } from '../../game'
+import type { DialogueOptionColor } from '../../game/conversation/dsl/dialogue-definition.type'
 import { CornerBrackets, Scanlines } from '../terminal-frame'
+
+const OPTION_STYLES = {
+	cyan: {
+		button: clsx(
+			'border-cyan-400/30 from-cyan-500/20 to-cyan-500/5 text-cyan-100',
+			'hover:border-cyan-300/80 hover:bg-cyan-950/90',
+			'hover:shadow-[0_0_16px_rgba(34,211,238,0.35),inset_0_0_12px_rgba(34,211,238,0.2)]',
+			'before:bg-cyan-500 hover:before:bg-cyan-300 hover:before:shadow-[0_0_8px_rgba(103,232,249,0.9)]',
+		),
+		corners: 'border-cyan-300',
+	},
+	pink: {
+		button: clsx(
+			'border-pink-400/30 from-pink-500/20 to-pink-500/5 text-pink-100',
+			'hover:border-pink-300/80 hover:bg-pink-950/90',
+			'hover:shadow-[0_0_16px_rgba(244,114,182,0.35),inset_0_0_12px_rgba(244,114,182,0.2)]',
+			'before:bg-pink-500 hover:before:bg-pink-300 hover:before:shadow-[0_0_8px_rgba(249,168,212,0.9)]',
+		),
+		corners: 'border-pink-300',
+	},
+	green: {
+		button: clsx(
+			'border-green-400/30 from-green-500/20 to-green-500/5 text-green-100',
+			'hover:border-green-300/80 hover:bg-green-950/90',
+			'hover:shadow-[0_0_16px_rgba(74,222,128,0.35),inset_0_0_12px_rgba(74,222,128,0.2)]',
+			'before:bg-green-500 hover:before:bg-green-300 hover:before:shadow-[0_0_8px_rgba(134,239,172,0.9)]',
+		),
+		corners: 'border-green-300',
+	},
+} as const satisfies Record<DialogueOptionColor, Record<string, string>>
 
 export function DialogueBox() {
 	const { entityManager } = useGame()
@@ -35,28 +66,49 @@ export function DialogueBox() {
 				<ul className="pointer-events-auto mt-3 flex flex-col gap-1.5 pl-10">
 					{options.map((option) => (
 						<li key={option.label}>
-							<button
-								type="button"
-								onMouseUp={() => dialogueStore.active?.choose(option)}
-								className={clsx(
-									'group relative w-full border border-cyan-400/30 bg-[#071116]/85 px-5 py-2.5',
-									'text-left font-mono text-sm text-cyan-100 transition-all duration-200',
-									'hover:border-cyan-300/80 hover:bg-cyan-950/90 hover:text-white',
-									'hover:shadow-[0_0_16px_rgba(34,211,238,0.35),inset_0_0_12px_rgba(34,211,238,0.2)]',
-									'before:absolute before:top-1/2 before:-left-5 before:size-2 before:-translate-y-1/2 before:rounded-full',
-									'before:bg-cyan-500 before:transition-all before:duration-200',
-									'hover:before:bg-cyan-300 hover:before:shadow-[0_0_8px_rgba(103,232,249,0.9)]',
-								)}
-							>
-								<Scanlines />
-								<CornerBrackets className="size-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-								{option.label}
-							</button>
+							<OptionButton
+								label={option.label}
+								color={option.color}
+								onChoose={() => dialogueStore.active?.choose(option)}
+							/>
 						</li>
 					))}
 				</ul>
 			)}
 		</div>
+	)
+}
+
+interface OptionButtonProps {
+	label: string
+	color?: DialogueOptionColor
+	onChoose: () => void
+}
+
+function OptionButton({ label, color = 'cyan', onChoose }: OptionButtonProps) {
+	const style = OPTION_STYLES[color]
+
+	return (
+		<button
+			type="button"
+			onMouseUp={onChoose}
+			className={clsx(
+				'group relative w-full border bg-[#071116]/85 bg-linear-to-r px-5 py-2.5',
+				'text-left font-mono text-sm transition-all duration-200 hover:text-white',
+				'before:absolute before:top-1/2 before:-left-5 before:size-2 before:-translate-y-1/2 before:rounded-full',
+				'before:transition-all before:duration-200',
+				style.button,
+			)}
+		>
+			<Scanlines />
+			<CornerBrackets
+				className={clsx(
+					'size-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100',
+					style.corners,
+				)}
+			/>
+			{label}
+		</button>
 	)
 }
 

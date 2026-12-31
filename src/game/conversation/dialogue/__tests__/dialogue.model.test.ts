@@ -46,6 +46,10 @@ function optionLabels() {
 	return dialogueStore.active?.choice?.options.map(({ label }) => label)
 }
 
+function optionColors() {
+	return dialogueStore.active?.choice?.options.map(({ color }) => color)
+}
+
 function definition(
 	id: string,
 	options: { isNpcOnly?: boolean; locked?: boolean } = {},
@@ -161,6 +165,21 @@ describe('quest extensions', () => {
 		createDialogue(greeting('extensible'), motherQuest)
 
 		expect(optionLabels()).toEqual(['Hi mom', 'Start quest'])
+	})
+
+	it('should color quest options in green by default', () => {
+		createDialogue(greeting('extensible'), motherQuest)
+
+		expect(optionColors()).toEqual([undefined, 'green'])
+	})
+
+	it('should keep the color chosen for a quest option', () => {
+		createDialogue(greeting('extensible'), {
+			...motherQuest,
+			option: { ...motherQuest.option, color: 'pink' },
+		})
+
+		expect(optionColors()).toEqual([undefined, 'pink'])
 	})
 
 	it('should not add quest options to fixed choices', () => {

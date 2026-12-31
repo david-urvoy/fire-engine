@@ -5,9 +5,12 @@ export interface DialogueLine<Id extends string> {
 	text: string
 }
 
+export type DialogueOptionColor = 'cyan' | 'pink' | 'green'
+
 export interface DialogueOption<NodeId extends string = string> {
 	label: string
 	nextNodeId: NodeId
+	color?: DialogueOptionColor
 }
 
 export interface DialogueNode<Id extends string, NodeId extends string = string> {

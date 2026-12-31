@@ -135,10 +135,7 @@ export abstract class AbstractDialogue {
 				...node.choice,
 				options: [
 					...node.choice.options,
-					...this.extensions.map(({ option }) => ({
-						label: option.label,
-						nextNodeId: option.nextNodeId,
-					})),
+					...this.extensions.map(({ option }): DialogueOption => ({ color: 'green', ...option })),
 				],
 			},
 		}
