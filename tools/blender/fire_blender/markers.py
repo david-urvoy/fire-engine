@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 COLLIDER = "COL_"            # préfixe des colliders (empties cubes dans Blender, nœuds dans le .glb)
 POINT_OF_INTEREST = "POI_"   # préfixe des points d'intérêt (empties : position et orientation)
 ITEM = "ITEM_"               # préfixe des emplacements d'objets (empties : position et orientation)
-PANEL = "PANEL_"             # préfixe des panneaux de commande (empties : centre et orientation de leur face)
+PANEL = "PANEL_"             # préfixe des panneaux de commande (empties : centre de leur face, ou base au sol, et orientation)
 DOOR = "DOOR_"               # préfixe des portes mobiles (empties cubes : le battant fermé)
 GRAVITY = "GRAVITY_"         # préfixe des volumes de gravité artificielle (empties cubes)
 HIDING_SPOT = "HIDING_"      # préfixe des cachettes (empties cubes : le meuble, sa face avant vers -Y)

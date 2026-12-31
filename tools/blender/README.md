@@ -133,7 +133,7 @@ A marker is a `.glb` node without geometry (a glTF empty), exported with the roo
   - `POI_<id>`: a point of interest (position and orientation, no scale), extra `radius` when the empty has that custom property; `<GLTFPointsOfInterest nodes names>` renders them;
   - `ITEM_<id>`: where an item rests (position and orientation, no scale), on a piece of furniture; the game's code places its item there;
   - `DOOR_<id>`: the box a door fills when closed; its leaf is exported apart from the room's visual, closed, as `<Room>Door<Id>` and `<Room>Door<Id>Glass` (`export_room(…, doors=)`), so that the code can move it;
-  - `PANEL_<id>`: where a control panel's button goes (position and orientation, no scale);
+  - `PANEL_<id>`: where a control panel goes (position and orientation, no scale): its button on a wall, or its base when it stands on the floor;
   - `GRAVITY_<type>_<n>`: a volume of artificial gravity (box);
   - `HIDING_<n>`: a hiding spot: the box of the piece of furniture, whose front, towards −Y Blender (+Z three), is where the player looks out and leaves; extra `label`, the name displayed in the game.
 - **Extras**: custom properties of a marker become the node's `userData` in three.js.
