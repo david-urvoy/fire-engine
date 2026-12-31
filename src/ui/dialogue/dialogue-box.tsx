@@ -37,6 +37,17 @@ const OPTION_STYLES = {
 	},
 } as const satisfies Record<DialogueOptionColor, Record<string, string>>
 
+const DEFAULT_OPTION_COLOR = 'cyan' satisfies DialogueOptionColor
+
+const OPTION_RANKS = { green: 0, pink: 1, cyan: 2 } as const satisfies Record<
+	DialogueOptionColor,
+	number
+>
+
+function optionRank({ color = DEFAULT_OPTION_COLOR }: { color?: DialogueOptionColor }) {
+	return OPTION_RANKS[color]
+}
+
 export function DialogueBox() {
 	const { entityManager } = useGame()
 	const { active: dialogue } = useSnapshot(dialogueStore)
@@ -44,7 +55,9 @@ export function DialogueBox() {
 	if (!dialogue?.line) return null
 
 	const { text, speakerId } = dialogue.line
-	const options = dialogue.locked ? dialogue.choice?.options : undefined
+	const options = dialogue.locked
+		? dialogue.choice?.options.toSorted((a, b) => optionRank(a) - optionRank(b))
+		: undefined
 
 	return (
 		<div
@@ -85,7 +98,7 @@ interface OptionButtonProps {
 	onChoose: () => void
 }
 
-function OptionButton({ label, color = 'cyan', onChoose }: OptionButtonProps) {
+function OptionButton({ label, color = DEFAULT_OPTION_COLOR, onChoose }: OptionButtonProps) {
 	const style = OPTION_STYLES[color]
 
 	return (
